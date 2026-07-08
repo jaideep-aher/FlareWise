@@ -39,19 +39,26 @@ Transfer learning appears in two places:
 
 ## Related work
 
-There is a large body of prior work on symptom classification, diagnosis prediction from text, and medical note summarization. Public symptom corpora already exist, and DistilBERT is a standard starting point for text classification. Systems that summarize notes with a large language model also already exist.
+Mira sits at the intersection of three lines of prior work that I reviewed before building it.
 
-What Mira adds is not a brand-new foundation model or a brand-new dataset. The new work is the way these pieces are combined around one narrow use case: pre-visit chronic-illness intake. In particular:
+**Text classification backbones.** The classical model uses term-weighted bag-of-words features, the approach formalized by Salton and Buckley (1988) for information retrieval and still a strong baseline for short-text classification. The neural model fine-tunes DistilBERT (Sanh et al., 2019), a distilled version of BERT (Devlin et al., 2019), which is the standard transfer-learning starting point for text classification. In the clinical domain, ClinicalBERT (Alsentzer et al., 2019) showed that domain-adapted BERT variants outperform general ones on clinical text; I deliberately fine-tuned a general DistilBERT instead, trading some domain fit for a small, quantizable model that runs in-process with no inference server.
 
-- the output is anchored to source quotes for every extracted event
-- the classical and neural models are compared live inside the product
-- the product treats disagreement as a visible ambiguity signal
-- the evaluation is centered on negation, unsupported claims, temporal order, and urgency routing rather than label accuracy alone
-- the app exposes sentence-level evidence from the local TF-IDF model so the domain read is inspectable
-- the app uses the local TF-IDF model to detect when one patient note spans multiple symptom domains
-- the app uses a second local coverage model to flag likely missing detail categories and generate better next-question prompts
+**Symptom checkers and triage.** Consumer symptom checkers have been studied and repeatedly found unreliable for diagnosis and only moderately safe for triage (Semigran et al., 2015). That finding directly shaped Mira's scope: it does not diagnose, and urgency is decided by deterministic red-flag rules rather than by a model, so the risky triage decision never depends on generated text.
 
-That combination is the novelty claim of this project.
+**Faithfulness in clinical NLP.** Two failure modes dominate the literature. Abstractive summarizers hallucinate content not supported by the source (Maynez et al., 2020), and negation is a long-standing, well-documented trap in clinical text, going back to the NegEx algorithm (Chapman et al., 2001). Mira's evaluation and design are built around exactly these two problems: every extracted event must carry a source quote, and negation, unsupported claims, and temporal order are measured explicitly rather than folded into a single accuracy number.
+
+### What is new here
+
+This project uses an existing dataset (`gretelai/symptom_to_diagnosis`, Hugging Face), so under the course rubric it is an existing-problem project, and its contribution is greater insight and auditability rather than a new state-of-the-art accuracy number. Concretely:
+
+- **Task reformulation.** The source dataset is labelled for text-to-diagnosis. I relabelled it into an eight-class symptom-*domain* taxonomy plus a three-level care-priority scheme aimed at pre-visit routing, not diagnosis. I did not find prior modeling work on this specific taxonomy, so the task itself is original to this project.
+- **Every extracted event is anchored to a source quote** copied from the note, which makes the brief auditable instead of free-floating.
+- **The classical and neural models are compared live inside the product,** and disagreement is surfaced as a visible ambiguity signal for the user rather than hidden behind one silent top label.
+- **The evaluation targets the failure modes that matter in patient text** (negation, unsupported claims, temporal order, urgency routing) rather than label accuracy alone.
+- **Sentence-level evidence from the local TF-IDF model is exposed** so the domain read is inspectable.
+- **A second local TF-IDF coverage model** flags likely missing detail categories and generates better next-question prompts before the visit.
+
+The contribution claim is explicitly on the insight and explainability axis, not on beating a published accuracy benchmark.
 
 ## Official focused experiment
 
@@ -114,3 +121,14 @@ The deployed app is available at `https://medical.aher.dev`. The Railway deploy 
 - `src/lib/localModel.ts`
 - `src/lib/transformerModel.ts`
 - `railway.json`
+
+## References
+
+- Alsentzer, E., Murphy, J., Boag, W., Weng, W.-H., Jin, D., Naumann, T., & McDermott, M. (2019). Publicly Available Clinical BERT Embeddings. Proceedings of the 2nd Clinical Natural Language Processing Workshop. arXiv:1904.03323.
+- Chapman, W. W., Bridewell, W., Hanbury, P., Cooper, G. F., & Buchanan, B. G. (2001). A simple algorithm for identifying negated findings and diseases in discharge summaries. Journal of Biomedical Informatics, 34(5), 301-310.
+- Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. NAACL-HLT. arXiv:1810.04805.
+- Maynez, J., Narayan, S., Bohnet, B., & McDonald, R. (2020). On Faithfulness and Factuality in Abstractive Summarization. Proceedings of ACL 2020. arXiv:2005.00661.
+- Salton, G., & Buckley, C. (1988). Term-weighting approaches in automatic text retrieval. Information Processing & Management, 24(5), 513-523.
+- Sanh, V., Debut, L., Chaumond, J., & Wolf, T. (2019). DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter. arXiv:1910.01108.
+- Semigran, H. L., Linder, J. A., Gidengil, C., & Mehrotra, A. (2015). Evaluation of symptom checkers for self diagnosis and triage: audit study. BMJ, 351, h3480.
+- Dataset: Gretel.ai. symptom_to_diagnosis. Hugging Face Datasets. https://huggingface.co/datasets/gretelai/symptom_to_diagnosis

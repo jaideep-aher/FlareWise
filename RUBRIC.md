@@ -49,6 +49,7 @@ This file maps the likely course rubric items to exact repo evidence so a grader
 ## Related work and novelty
 
 - Related work and novelty statement: `PROJECT_REPORT.md`
+- Cited references (prior approaches reviewed): `PROJECT_REPORT.md` References section
 - Shorter version in README: `README.md`
 
 ## Live app and deployment
