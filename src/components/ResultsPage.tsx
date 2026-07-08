@@ -359,6 +359,7 @@ export function ResultsPage() {
         />
       ) : null}
 
+      {localModel ? <MultiSystemPatternCard localModel={localModel} /> : null}
       {localModel ? <LocalEvidenceCard localModel={localModel} /> : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
@@ -612,6 +613,56 @@ function LocalEvidenceCard({ localModel }: { localModel: LocalModelResult }) {
           Generate a live brief from typed notes to see sentence-level evidence from the local model.
         </div>
       )}
+    </section>
+  );
+}
+
+function MultiSystemPatternCard({ localModel }: { localModel: LocalModelResult }) {
+  const mix = localModel.domainMix ?? [];
+
+  if (!mix.length) return null;
+
+  return (
+    <section className="mt-5 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+        <div>
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
+            <Cpu size={16} />
+            Multi-system note detector
+          </div>
+          <p className="mt-1 text-xs text-[var(--ink-soft)]">
+            This is a separate local-model feature. Instead of forcing one flat label, it checks whether different sentences pull toward different symptom domains.
+          </p>
+        </div>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+            localModel.mixedDomainSignal
+              ? "bg-amber-50 text-amber-900"
+              : "bg-emerald-50 text-emerald-900"
+          }`}
+        >
+          {localModel.mixedDomainSignal ? "Likely multi-system note" : "Mostly one dominant system"}
+        </span>
+      </div>
+
+      <div className="mt-4 grid gap-3">
+        {mix.slice(0, 4).map((item) => (
+          <div key={item.domain} className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm font-semibold">{item.domain}</div>
+              <div className="text-xs text-[var(--ink-soft)]">
+                {Math.round(item.share * 100)}% of local signal · {item.sentenceCount} sentence{item.sentenceCount === 1 ? "" : "s"}
+              </div>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
+              <div
+                className="h-full rounded-full bg-[var(--accent)]"
+                style={{ width: `${Math.max(6, Math.round(item.share * 100))}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

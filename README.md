@@ -28,6 +28,7 @@ Those are exactly the errors a clinician cannot afford, so the whole evaluation 
 - Extracts a timeline where every event carries a quote copied straight from the note, so nothing is free floating
 - Writes a cautious doctor brief with concerns, medication changes, questions, and open uncertainties
 - Classifies the note into a symptom domain with two independent models and compares them side by side
+- Detects when the note looks multi-system instead of pretending every patient story belongs to one clean domain
 - Runs a deterministic urgency triage with negation-aware red-flag rules before anything is displayed
 - Audits the generated text for unsupported claims, missed details, negation slips, and temporal slips
 - Ships stress tests for typo-heavy, vague, negated, contradictory, and urgent notes
@@ -60,6 +61,7 @@ The starting point is not a new dataset. The symptom-domain models build on publ
 - The classical model and the fine-tuned transformer are compared live inside the product, so disagreement becomes a visible ambiguity signal instead of a hidden failure.
 - The evaluation focus is not only label accuracy. It explicitly measures unsupported claims, negation handling, temporal order, and red-flag routing because those are the failure modes that matter in patient text.
 - The app now exposes sentence-level evidence from the local TF-IDF model, so the user can see which note fragments pushed the domain decision.
+- The app uses the local TF-IDF model as a multi-system note detector, so mixed notes can stay mixed instead of being flattened into one label.
 
 Prior work often stops at a label or a summary. Mira tries to make the route from raw note to structured brief inspectable.
 

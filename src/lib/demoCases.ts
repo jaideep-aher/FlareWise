@@ -22,7 +22,10 @@ function localModel(
   priority: string,
   priorityConfidence: number,
   alternatives: Array<{ domain: string; confidence: number }>,
-  extra?: Pick<LocalModelResult, "signalSentences" | "ambiguityGap" | "sentenceEvidence">
+  extra?: Pick<
+    LocalModelResult,
+    "signalSentences" | "ambiguityGap" | "sentenceEvidence" | "domainMix" | "mixedDomainSignal"
+  >
 ): LocalModelResult {
   return {
     modelName: "Local intake classifier",
@@ -282,6 +285,11 @@ const migraineCase: SampleCase = {
       {
         signalSentences: 5,
         ambiguityGap: 0.41,
+        domainMix: [
+          { domain: "Cardiovascular Or Neurologic", share: 0.82, sentenceCount: 3 },
+          { domain: "Metabolic Or Systemic", share: 0.18, sentenceCount: 1 }
+        ],
+        mixedDomainSignal: false,
         sentenceEvidence: [
           {
             sentence: "Persistent headaches and dizziness for about three weeks, especially later in the day.",
@@ -532,6 +540,11 @@ const giCase: SampleCase = {
       {
         signalSentences: 4,
         ambiguityGap: 0.34,
+        domainMix: [
+          { domain: "Gastrointestinal Or Urinary", share: 0.78, sentenceCount: 2 },
+          { domain: "Metabolic Or Systemic", share: 0.22, sentenceCount: 1 }
+        ],
+        mixedDomainSignal: true,
         sentenceEvidence: [
           {
             sentence: "Cramping and loose stools for the last nine days, especially after meals.",
@@ -733,6 +746,12 @@ const fatigueCase: SampleCase = {
       {
         signalSentences: 4,
         ambiguityGap: 0.1,
+        domainMix: [
+          { domain: "Metabolic Or Systemic", share: 0.55, sentenceCount: 1 },
+          { domain: "Cardiovascular Or Neurologic", share: 0.27, sentenceCount: 1 },
+          { domain: "No Clear Domain", share: 0.18, sentenceCount: 1 }
+        ],
+        mixedDomainSignal: true,
         sentenceEvidence: [
           {
             sentence: "I have felt wiped out for six weeks and my brain feels slow by afternoon.",
@@ -920,6 +939,11 @@ const chestCase: SampleCase = {
       {
         signalSentences: 4,
         ambiguityGap: 0.74,
+        domainMix: [
+          { domain: "Cardiovascular Or Neurologic", share: 0.94, sentenceCount: 2 },
+          { domain: "Respiratory Or Immune", share: 0.06, sentenceCount: 1 }
+        ],
+        mixedDomainSignal: false,
         sentenceEvidence: [
           {
             sentence: "Chest tightness and shortness of breath when I climb stairs since this morning.",
@@ -1112,6 +1136,12 @@ const medicationCase: SampleCase = {
       {
         signalSentences: 4,
         ambiguityGap: 0.16,
+        domainMix: [
+          { domain: "Skin Or Medication Reaction", share: 0.58, sentenceCount: 2 },
+          { domain: "No Clear Domain", share: 0.24, sentenceCount: 1 },
+          { domain: "Metabolic Or Systemic", share: 0.18, sentenceCount: 1 }
+        ],
+        mixedDomainSignal: true,
         sentenceEvidence: [
           {
             sentence: "Since my dose increase last week I feel more nauseated and dizzy in the mornings.",

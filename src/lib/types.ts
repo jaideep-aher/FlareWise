@@ -142,6 +142,12 @@ export type LocalModelResult = {
     confidence: number;
     matchedTerms: number;
   }>;
+  domainMix?: Array<{
+    domain: string;
+    share: number;
+    sentenceCount: number;
+  }>;
+  mixedDomainSignal?: boolean;
 };
 
 export type Demographics = {
