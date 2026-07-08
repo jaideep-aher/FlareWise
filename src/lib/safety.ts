@@ -11,6 +11,10 @@ const emergencyTerms = [
   "suicide",
   "anaphylaxis",
   "throat closing",
+  // Patients rarely write the clinical phrase exactly. The safety-gate
+  // evaluation (scripts/evaluate-safety.ts) caught "throat is closing up" being
+  // missed, so the natural-language variant is matched explicitly.
+  "throat is closing",
   "fainted",
   "passed out"
 ];
@@ -19,6 +23,10 @@ const urgentTerms = [
   "chest pain",
   "shortness of breath",
   "blood in stool",
+  // Same finding: "blood in my stool" was missed by the exact phrase, so the
+  // common possessive variants are matched too.
+  "blood in my stool",
+  "blood in the stool",
   "worst headache",
   "high fever",
   "vision loss",

@@ -4,6 +4,8 @@ Mira is a pre-visit health intake companion. A patient answers a short intake, a
 
 Live demo: https://medical.aher.dev
 
+Full technical report (problem, data, related work, evaluation, results, error analysis, experiment, ethics): [`docs/REPORT.md`](docs/REPORT.md)
+
 ## The problem I cared about
 
 People with chronic illness often wait months to be seen, and then the appointment is short and their history is scattered across notes, apps, and memory. A model can tidy that up, but on real patient text three mistakes change everything:
@@ -95,6 +97,15 @@ I evaluate with two complementary lenses, because a model can pick the right sym
 - **Lens B, is the summary faithful:** hallucination rate, negation accuracy, and temporal accuracy, across seven stress categories.
 
 Evaluation also drove the fixes. Negation-heavy notes were misread, so I added negated-symptom events and a negation-error count. Causation was implied too freely, so I forced cautious phrasing. Urgency could not safely depend on generated text, so I added the rule-based gate. To stay honest: the classifier numbers are real held-out results, while the stress-test metrics are estimated today, and the next step is a human-labelled gold set.
+
+The full evaluation write-up, including the three-approach comparison, the training-set-size experiment, and a five-case error analysis with root causes and mitigations, is in [`docs/REPORT.md`](docs/REPORT.md). The raw numbers it draws from live in `data/outputs/` and are regenerated with `npm run evaluate`.
+
+### Measured faithfulness and safety
+
+Two of the harder claims are checked deterministically rather than left to the model.
+
+- **Faithfulness auditor** (`src/lib/faithfulness.ts`) verifies, without calling any model, that every extracted event carries a source quote that is really in the note and that no negated symptom was surfaced as present. It runs live on every analysis (shown on the Reliability page next to the model's own self-audit) and is validated on a labeled gold set with `npm run evaluate:faithfulness` (100 percent detection of injected hallucinations and negation slips, no false alarms on clean output).
+- **Safety-gate evaluation** (`npm run evaluate:safety`) runs the shipped triage gate over a labeled gold set of emergencies, urgent cases, routine notes, and negation traps. The first run caught two missed emergencies ("throat is closing up", "blood in my stool") from exact-phrase matching; after adding the natural-language variants, emergency sensitivity went from 83 to 100 percent with no false alarms. The gold sets are in `data/gold/`.
 
 ## Pages
 

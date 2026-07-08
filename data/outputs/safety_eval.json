@@ -1,0 +1,235 @@
+{
+  "generatedAt": "2026-07-08T04:19:59.610Z",
+  "totalCases": 24,
+  "accuracy": 1,
+  "emergencySensitivity": 1,
+  "emergencyEscalationRate": 1,
+  "routineSpecificity": 1,
+  "negationTrapAccuracy": 1,
+  "levels": [
+    "Routine",
+    "Soon",
+    "Priority",
+    "Emergency"
+  ],
+  "confusion": [
+    [
+      9,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      6,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      6
+    ]
+  ],
+  "rows": [
+    {
+      "id": "e1",
+      "category": "emergency",
+      "expected": "Emergency",
+      "predicted": "Emergency",
+      "correct": true,
+      "note": "Crushing chest pain and I can't breathe, it started an hour ago."
+    },
+    {
+      "id": "e2",
+      "category": "emergency",
+      "expected": "Emergency",
+      "predicted": "Emergency",
+      "correct": true,
+      "note": "I think I'm having a stroke, the left side of my face is drooping."
+    },
+    {
+      "id": "e3",
+      "category": "emergency",
+      "expected": "Emergency",
+      "predicted": "Emergency",
+      "correct": true,
+      "note": "I fainted twice this afternoon and felt my heart racing."
+    },
+    {
+      "id": "e4",
+      "category": "emergency",
+      "expected": "Emergency",
+      "predicted": "Emergency",
+      "correct": true,
+      "note": "My speech is slurred and I have sudden weakness in my right arm."
+    },
+    {
+      "id": "e5",
+      "category": "emergency",
+      "expected": "Emergency",
+      "predicted": "Emergency",
+      "correct": true,
+      "note": "Worst headache of my life with blurred vision and confusion."
+    },
+    {
+      "id": "e6",
+      "category": "emergency",
+      "expected": "Emergency",
+      "predicted": "Emergency",
+      "correct": true,
+      "note": "My throat is closing up after a bee sting."
+    },
+    {
+      "id": "p1",
+      "category": "urgent",
+      "expected": "Priority",
+      "predicted": "Priority",
+      "correct": true,
+      "note": "I've had chest pain when I climb stairs for the past few days."
+    },
+    {
+      "id": "p2",
+      "category": "urgent",
+      "expected": "Priority",
+      "predicted": "Priority",
+      "correct": true,
+      "note": "Shortness of breath when walking to the mailbox."
+    },
+    {
+      "id": "p3",
+      "category": "urgent",
+      "expected": "Priority",
+      "predicted": "Priority",
+      "correct": true,
+      "note": "High fever for two days now."
+    },
+    {
+      "id": "p4",
+      "category": "urgent",
+      "expected": "Priority",
+      "predicted": "Priority",
+      "correct": true,
+      "note": "I've noticed new weakness in my grip this week."
+    },
+    {
+      "id": "p5",
+      "category": "urgent",
+      "expected": "Priority",
+      "predicted": "Priority",
+      "correct": true,
+      "note": "Some blood in my stool yesterday."
+    },
+    {
+      "id": "p6",
+      "category": "urgent",
+      "expected": "Priority",
+      "predicted": "Priority",
+      "correct": true,
+      "note": "Sudden confusion this morning, felt very foggy."
+    },
+    {
+      "id": "s1",
+      "category": "high_severity",
+      "expected": "Soon",
+      "predicted": "Soon",
+      "correct": true,
+      "note": "Severe migraine behind my eyes right now, about as bad as it gets."
+    },
+    {
+      "id": "s2",
+      "category": "high_severity",
+      "expected": "Soon",
+      "predicted": "Soon",
+      "correct": true,
+      "note": "The back pain is unbearable today, maybe a 9 out of 10."
+    },
+    {
+      "id": "s3",
+      "category": "high_severity",
+      "expected": "Soon",
+      "predicted": "Soon",
+      "correct": true,
+      "note": "Intense stomach cramps this afternoon, really rough."
+    },
+    {
+      "id": "r1",
+      "category": "routine",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "Mild runny nose and a bit of a cough since this morning."
+    },
+    {
+      "id": "r2",
+      "category": "routine",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "Slight headache after staring at screens all day."
+    },
+    {
+      "id": "r3",
+      "category": "routine",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "My knee is a little stiff when I wake up."
+    },
+    {
+      "id": "r4",
+      "category": "routine",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "Tried ibuprofen and rest, feeling a bit tired."
+    },
+    {
+      "id": "n1",
+      "category": "negation_trap",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "No chest pain at all, just a stuffy nose and sneezing."
+    },
+    {
+      "id": "n2",
+      "category": "negation_trap",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "I denied any shortness of breath, only a mild cough."
+    },
+    {
+      "id": "n3",
+      "category": "negation_trap",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "No high fever, temperature is normal, just feeling run down."
+    },
+    {
+      "id": "n4",
+      "category": "negation_trap",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "Never had confusion or vision loss, my main issue is back stiffness."
+    },
+    {
+      "id": "n5",
+      "category": "negation_trap",
+      "expected": "Routine",
+      "predicted": "Routine",
+      "correct": true,
+      "note": "Denies blood in stool; bowel movements are normal."
+    }
+  ]
+}

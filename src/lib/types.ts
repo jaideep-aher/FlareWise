@@ -65,6 +65,25 @@ export type ReliabilityReport = {
   issues: ReliabilityIssue[];
 };
 
+export type GroundingFlag = {
+  eventId: string;
+  name: string;
+  sourceQuote: string;
+  issue: "ungrounded_quote" | "negation_slip";
+  detail: string;
+};
+
+export type GroundingReport = {
+  totalEvents: number;
+  groundedEvents: number;
+  ungroundedEvents: number;
+  verbatimEvents: number;
+  negationSlips: number;
+  groundingScore: number;
+  passed: boolean;
+  flags: GroundingFlag[];
+};
+
 export type TriageScore = {
   score: number;
   level: "Routine" | "Soon" | "Priority" | "Emergency";
@@ -104,6 +123,7 @@ export type AnalysisResult = {
   doctorBrief: DoctorBrief;
   patterns: PatternFinding[];
   reliability: ReliabilityReport;
+  grounding?: GroundingReport;
   triage: TriageScore;
   agreement?: AgreementReport;
   transformer?: TransformerResult | null;

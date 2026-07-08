@@ -1,0 +1,186 @@
+{
+  "generatedAt": "2026-07-08T04:19:09.175Z",
+  "goldCases": 18,
+  "hallucination": {
+    "recall": 1,
+    "specificity": 1,
+    "caught": 18,
+    "corruptTotal": 18,
+    "falseAlarms": 0
+  },
+  "negationSlip": {
+    "recall": 1,
+    "specificity": 1,
+    "caught": 7,
+    "corruptTotal": 7,
+    "falseAlarms": 0
+  },
+  "meanGroundingScore": {
+    "cleanExtraction": 100,
+    "corruptedExtraction": 66.27777777777777
+  },
+  "perCase": [
+    {
+      "id": "f1",
+      "category": "clean",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 67,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f2",
+      "category": "negation_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 80,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    },
+    {
+      "id": "f3",
+      "category": "negation_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 80,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    },
+    {
+      "id": "f4",
+      "category": "typo_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 50,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f5",
+      "category": "vague_timing",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 50,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f6",
+      "category": "contradictory",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 50,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f7",
+      "category": "urgent",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 67,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f8",
+      "category": "clean",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 75,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f9",
+      "category": "negation_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 75,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    },
+    {
+      "id": "f10",
+      "category": "negation_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 80,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    },
+    {
+      "id": "f11",
+      "category": "long_messy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 80,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    },
+    {
+      "id": "f12",
+      "category": "typo_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 67,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f13",
+      "category": "vague_timing",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 50,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f14",
+      "category": "negation_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 80,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    },
+    {
+      "id": "f15",
+      "category": "clean",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 50,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f16",
+      "category": "urgent",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 67,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f17",
+      "category": "contradictory",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 50,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 0
+    },
+    {
+      "id": "f18",
+      "category": "negation_heavy",
+      "cleanScore": 100,
+      "cleanFlags": 0,
+      "corruptScore": 75,
+      "corruptUngrounded": 1,
+      "corruptNegationSlips": 1
+    }
+  ]
+}
