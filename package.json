@@ -12,7 +12,9 @@
     "start": "HOSTNAME=0.0.0.0 node .next/standalone/server.js",
     "lint": "eslint",
     "train:local-nlp": "node scripts/train-local-nlp.mjs",
-    "evaluate": "node scripts/evaluate-models.mjs"
+    "evaluate": "node scripts/evaluate-models.mjs",
+    "evaluate:safety": "node scripts/evaluate-safety.ts",
+    "evaluate:faithfulness": "node scripts/evaluate-faithfulness.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

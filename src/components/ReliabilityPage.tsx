@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldCheck, ScanSearch } from "lucide-react";
 import { useSavedAnalysis } from "@/components/useSavedAnalysis";
 
 export function ReliabilityPage() {
@@ -23,10 +23,62 @@ export function ReliabilityPage() {
         </Link>
       </div>
 
+      {analysis?.grounding ? (
+        <section className="mb-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ScanSearch size={20} className="text-[var(--accent)]" aria-hidden="true" />
+              <h2 className="text-lg font-semibold">Measured grounding</h2>
+            </div>
+            <span className="rounded-full bg-[var(--muted)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
+              Deterministic check
+            </span>
+          </div>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">
+            A separate rule-based auditor, not the language model, checks every extracted event against
+            the original note. It verifies the source quote on each event is really in the note and that
+            no negated symptom was surfaced as present. It cannot grade itself lenient.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div
+              className={`rounded-lg p-4 text-white ${
+                analysis.grounding.passed ? "bg-[var(--accent)]" : "bg-[var(--warning)]"
+              }`}
+            >
+              <div className="text-xs text-white/70">Grounding score</div>
+              <div className="mt-1 text-3xl font-semibold">
+                {analysis.grounding.groundingScore}
+                <span className="text-lg text-white/60">/100</span>
+              </div>
+            </div>
+            <Metric label="Grounded events" value={analysis.grounding.groundedEvents} />
+            <Metric label="Ungrounded quotes" value={analysis.grounding.ungroundedEvents} />
+            <Metric label="Negation slips" value={analysis.grounding.negationSlips} />
+          </div>
+          {analysis.grounding.flags.length ? (
+            <div className="mt-4 grid gap-2">
+              {analysis.grounding.flags.map((flag) => (
+                <div
+                  key={`${flag.issue}-${flag.eventId}`}
+                  className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                >
+                  <div className="font-semibold capitalize">{flag.issue.replace("_", " ")}</div>
+                  <p className="mt-1 leading-6">{flag.detail}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-md border border-[var(--line)] bg-[var(--muted)] p-3 text-sm text-[var(--ink-soft)]">
+              Every extracted event is grounded in the note and no negated symptom was surfaced as present.
+            </p>
+          )}
+        </section>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
         <section className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Score</h2>
+            <h2 className="text-lg font-semibold">Self-audit score</h2>
             <ShieldCheck size={21} className="text-[var(--accent)]" aria-hidden="true" />
           </div>
           <div className="mt-4 rounded-lg bg-[var(--foreground)] p-5 text-white">

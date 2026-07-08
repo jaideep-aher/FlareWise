@@ -100,6 +100,13 @@ Evaluation also drove the fixes. Negation-heavy notes were misread, so I added n
 
 The full evaluation write-up, including the three-approach comparison, the training-set-size experiment, and a five-case error analysis with root causes and mitigations, is in [`docs/REPORT.md`](docs/REPORT.md). The raw numbers it draws from live in `data/outputs/` and are regenerated with `npm run evaluate`.
 
+### Measured faithfulness and safety
+
+Two of the harder claims are checked deterministically rather than left to the model.
+
+- **Faithfulness auditor** (`src/lib/faithfulness.ts`) verifies, without calling any model, that every extracted event carries a source quote that is really in the note and that no negated symptom was surfaced as present. It runs live on every analysis (shown on the Reliability page next to the model's own self-audit) and is validated on a labeled gold set with `npm run evaluate:faithfulness` (100 percent detection of injected hallucinations and negation slips, no false alarms on clean output).
+- **Safety-gate evaluation** (`npm run evaluate:safety`) runs the shipped triage gate over a labeled gold set of emergencies, urgent cases, routine notes, and negation traps. The first run caught two missed emergencies ("throat is closing up", "blood in my stool") from exact-phrase matching; after adding the natural-language variants, emergency sensitivity went from 83 to 100 percent with no false alarms. The gold sets are in `data/gold/`.
+
 ## Pages
 
 - `Home`: project entry point

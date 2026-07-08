@@ -189,10 +189,13 @@ real harm, so they are treated as primary and the classification metrics as
 supporting evidence about routing quality.
 
 **Honesty about the numbers.** The classifier metrics are real held-out results
-computed by `npm run evaluate`. The stress-test faithfulness metrics are currently
-model-estimated rather than measured against a human-labeled gold set. I call this
-out rather than presenting estimates as ground truth, and building that gold set is
-the top item in future work.
+computed by `npm run evaluate`. The stress-test faithfulness metrics inside the app
+are still model-estimated. However, faithfulness is no longer only estimated: a
+deterministic auditor now measures grounding and negation on a hand-labeled gold
+set and runs live on every analysis (Section 8b.1), and the safety gate is measured
+against its own labeled gold set (Section 8b.2). I call out what is measured versus
+estimated rather than presenting estimates as ground truth, and a fuller
+human-labeled faithfulness gold set remains future work.
 
 ## 5. Modeling Approach
 
@@ -450,6 +453,96 @@ human-labeled faithfulness gold set (Lens B) rather than on more domain labels,
 because that is where the system currently reports estimated rather than measured
 numbers.
 
+## 8b. Second Experiment: Auditing the Auditors
+
+Two additions turn claims the earlier report could only assert into claims it can
+measure. Both are deterministic, model-free, and reproducible offline, and both
+run over hand-labeled gold sets in `data/gold/`.
+
+### 8b.1 An automated faithfulness auditor
+
+The stress-test faithfulness numbers in Section 4 are estimated by the language
+model grading itself, which is the project's weakest claim. To replace estimation
+with measurement I built a deterministic faithfulness auditor
+(`src/lib/faithfulness.ts`) that never calls a model. It checks two of the three
+error classes the project cares about:
+
+- **Invented content.** Every extracted event must carry a source quote that is
+  actually present in the note. A quote that is not grounded (verbatim, or by a
+  high content-word overlap that tolerates the light edits the schema allows) is a
+  fabricated anchor.
+- **Missed negation.** A symptom asserted as present must not be negated in the
+  source. The auditor reuses the same negation-window logic as the safety gate, so
+  "no chest pain" can never surface as a present chest-pain symptom.
+
+Plan: on a labeled gold set of 18 notes (`data/gold/faithfulness_gold.json`,
+spanning clean, typo-heavy, vague-timing, negation-heavy, contradictory, urgent,
+and long-messy categories), build a faithful extraction and an error-injected
+extraction from the labels, then measure whether the auditor catches the injected
+hallucination and negation slip without flagging the clean extraction.
+
+Results (`npm run evaluate:faithfulness`, written to
+`data/outputs/faithfulness_eval.json` and `FAITHFULNESS_EVAL.md`):
+
+| Error type | Detection recall | Clean-note specificity |
+| --- | --- | --- |
+| Hallucinated event (ungrounded quote) | 100.0% | 100.0% |
+| Negation slip (negated symptom asserted) | 100.0% | 100.0% |
+
+Mean grounding score was 100.0/100 on faithful extractions and 66.3/100 on
+error-injected ones. A detection bar chart is in
+`data/outputs/faithfulness_detection.svg`.
+
+Interpretation: on this gold set the auditor perfectly separates faithful output
+from corrupted output. This is a deliberately in-distribution test (the errors are
+injected in known forms), so the honest reading is that it validates the auditor's
+mechanics rather than proving robustness to every real hallucination. Its value in
+production is that it now runs live on every analysis and shows a measured
+grounding score next to the language model's lenient self-audit, so a fabricated
+quote is caught by a check that cannot be talked out of its finding.
+
+### 8b.2 Evaluating the safety gate as a safety system
+
+The project's central safety claim is that a deterministic, negation-aware gate
+sits underneath the models so urgency never depends on generated text. Nothing
+previously measured that. `scripts/evaluate-safety.ts` runs the shipped gate
+(`src/lib/safety.ts` and `src/lib/triage.ts`) over a labeled gold set of 24 notes
+(`data/gold/triage_gold.json`) covering emergencies, urgent presentations,
+high-severity wording, routine complaints, and negation traps. It measures the
+metrics that matter for triage, where a missed emergency is the real harm.
+
+This experiment found a real defect, which is the point of running it. The first
+pass scored 91.7 percent overall accuracy but only **83.3 percent emergency
+sensitivity**, missing two cases:
+
+- "My throat is closing up after a bee sting" was not escalated, because the
+  emergency term list held the clinical phrase "throat closing" and exact substring
+  matching does not see "throat is closing up".
+- "Some blood in my stool yesterday" was not escalated, because the term was
+  "blood in stool" and the note said "blood in my stool".
+
+Root cause: surface exact-phrase matching misses the natural phrasings patients
+actually write. Mitigation: I added the common variants to the term lists (a small,
+safe change since missing an emergency is exactly the harm the gate exists to
+prevent). Re-running the same evaluation after the fix:
+
+| Metric | Before fix | After fix |
+| --- | --- | --- |
+| Emergency sensitivity | 83.3% | 100.0% |
+| Routine specificity | 100.0% | 100.0% |
+| Negation-trap accuracy | 100.0% | 100.0% |
+| Overall level accuracy | 91.7% | 100.0% |
+
+The confusion matrix is in `data/outputs/safety_confusion.svg`.
+
+Recommendations: exact-phrase matching remains inherently brittle, so the residual
+risk is a phrasing not in the term list. The right longer-term fix is a light
+normalization or lemmatization pass (and possibly a small learned red-flag model as
+a third opinion) rather than an ever-growing list of string variants. Two honest
+caveats: this evaluates the text-only rule gate in isolation, since numeric
+per-symptom severity depends on the extraction layer, and 100 percent on a
+24-case gold set means the gate handles the labeled cases, not that it is perfect.
+
 ## 9. Conclusions
 
 The engineering result is that all three required approaches clear the naive floor
@@ -458,9 +551,12 @@ value of the project is the pipeline that wraps them: a deterministic safety gat
 underneath the models, a live classical-versus-neural agreement check, and a
 faithfulness self-audit with source quotes. The sensitivity experiment shows the
 classical model is already data-saturated, which reframes the remaining errors as a
-feature and labeling problem rather than a data-volume problem. The honest gap is
-that faithfulness is currently self-scored rather than measured against human
-labels.
+feature and labeling problem rather than a data-volume problem. Two follow-on
+experiments (Section 8b) close the honesty gaps the earlier draft admitted: a
+deterministic faithfulness auditor now measures grounding and negation instead of
+letting the model score itself, and evaluating the safety gate against a labeled
+gold set caught a real emergency-detection miss that was then fixed, taking
+emergency sensitivity from 83 to 100 percent on that set.
 
 ## 10. Future Work
 

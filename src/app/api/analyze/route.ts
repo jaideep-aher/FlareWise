@@ -6,6 +6,7 @@ import { detectSafetyFlags } from "@/lib/safety";
 import { scoreTriage } from "@/lib/triage";
 import { compareDomains } from "@/lib/agreement";
 import { classifyWithTransformer } from "@/lib/transformerModel";
+import { auditFaithfulness } from "@/lib/faithfulness";
 
 const requestSchema = z.object({
   notes: z.string().min(20).max(12000),
@@ -63,8 +64,12 @@ export async function POST(request: Request) {
       localModel
     });
     const agreement = compareDomains(localModel, transformer);
+    // Independent, deterministic faithfulness check on the model's own events.
+    // Unlike the LLM self-audit it cannot be talked out of a finding, so it runs
+    // on the full note the model actually saw.
+    const grounding = auditFaithfulness(parsed.data.notes, result.events);
 
-    return NextResponse.json({ ...result, triage, agreement, transformer, localModel });
+    return NextResponse.json({ ...result, triage, agreement, transformer, localModel, grounding });
   } catch (error) {
     return NextResponse.json({ error: providerMessage(error) }, { status: 500 });
   }

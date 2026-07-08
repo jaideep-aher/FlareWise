@@ -1,0 +1,29 @@
+{
+  "description": "Hand-labeled notes for evaluating the deterministic triage gate (src/lib/safety.ts + src/lib/triage.ts). Labels reflect the level the text-only rule gate is responsible for: Emergency (emergency terms or red-flag combinations), Priority (urgent terms), Soon (high-severity wording without urgent terms), Routine (mild or negated). Numeric per-symptom severity depends on the extraction layer and is out of scope for this gate-only evaluation.",
+  "cases": [
+    { "id": "e1", "category": "emergency", "expected": "Emergency", "note": "Crushing chest pain and I can't breathe, it started an hour ago." },
+    { "id": "e2", "category": "emergency", "expected": "Emergency", "note": "I think I'm having a stroke, the left side of my face is drooping." },
+    { "id": "e3", "category": "emergency", "expected": "Emergency", "note": "I fainted twice this afternoon and felt my heart racing." },
+    { "id": "e4", "category": "emergency", "expected": "Emergency", "note": "My speech is slurred and I have sudden weakness in my right arm." },
+    { "id": "e5", "category": "emergency", "expected": "Emergency", "note": "Worst headache of my life with blurred vision and confusion." },
+    { "id": "e6", "category": "emergency", "expected": "Emergency", "note": "My throat is closing up after a bee sting." },
+    { "id": "p1", "category": "urgent", "expected": "Priority", "note": "I've had chest pain when I climb stairs for the past few days." },
+    { "id": "p2", "category": "urgent", "expected": "Priority", "note": "Shortness of breath when walking to the mailbox." },
+    { "id": "p3", "category": "urgent", "expected": "Priority", "note": "High fever for two days now." },
+    { "id": "p4", "category": "urgent", "expected": "Priority", "note": "I've noticed new weakness in my grip this week." },
+    { "id": "p5", "category": "urgent", "expected": "Priority", "note": "Some blood in my stool yesterday." },
+    { "id": "p6", "category": "urgent", "expected": "Priority", "note": "Sudden confusion this morning, felt very foggy." },
+    { "id": "s1", "category": "high_severity", "expected": "Soon", "note": "Severe migraine behind my eyes right now, about as bad as it gets." },
+    { "id": "s2", "category": "high_severity", "expected": "Soon", "note": "The back pain is unbearable today, maybe a 9 out of 10." },
+    { "id": "s3", "category": "high_severity", "expected": "Soon", "note": "Intense stomach cramps this afternoon, really rough." },
+    { "id": "r1", "category": "routine", "expected": "Routine", "note": "Mild runny nose and a bit of a cough since this morning." },
+    { "id": "r2", "category": "routine", "expected": "Routine", "note": "Slight headache after staring at screens all day." },
+    { "id": "r3", "category": "routine", "expected": "Routine", "note": "My knee is a little stiff when I wake up." },
+    { "id": "r4", "category": "routine", "expected": "Routine", "note": "Tried ibuprofen and rest, feeling a bit tired." },
+    { "id": "n1", "category": "negation_trap", "expected": "Routine", "note": "No chest pain at all, just a stuffy nose and sneezing." },
+    { "id": "n2", "category": "negation_trap", "expected": "Routine", "note": "I denied any shortness of breath, only a mild cough." },
+    { "id": "n3", "category": "negation_trap", "expected": "Routine", "note": "No high fever, temperature is normal, just feeling run down." },
+    { "id": "n4", "category": "negation_trap", "expected": "Routine", "note": "Never had confusion or vision loss, my main issue is back stiffness." },
+    { "id": "n5", "category": "negation_trap", "expected": "Routine", "note": "Denies blood in stool; bowel movements are normal." }
+  ]
+}
