@@ -67,7 +67,7 @@ The TF-IDF logistic regression model was retrained on 10%, 25%, 50%, 75%, and 10
 
 ### Result
 
-Accuracy rises from 93.8% at 10% of the training data to 96.7% at 25%, then to 97.6% at full data. Macro-F1 follows the same pattern and flattens after the midpoint.
+Accuracy rises from 94.7% at 10% of the training data to 97.0% at 25%, then to 97.9% at full data. Macro-F1 follows the same pattern and flattens after the midpoint.
 
 ### Takeaway
 
