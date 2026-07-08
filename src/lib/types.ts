@@ -145,6 +145,39 @@ export type Demographics = {
   currentMedications: string;
 };
 
+export type JourneyCheckIn = {
+  id: string;
+  dayLabel: string;
+  symptomLoad: number;
+  energy: number;
+  sleepHours: number;
+  sideEffects: string;
+  note: string;
+};
+
+export type CareJourneyState = {
+  visitDate: string;
+  clinicianTakeaways: string;
+  medicationChanges: string;
+  followUpQuestions: string;
+  nextSteps: string;
+  watchFors: string;
+  reminders: string[];
+  checkIns: JourneyCheckIn[];
+};
+
+export type SampleCase = {
+  id: string;
+  shortLabel: string;
+  title: string;
+  summary: string;
+  tags: string[];
+  demographics: Demographics;
+  answers: Record<string, string>;
+  analysis: AnalysisResult;
+  journey: CareJourneyState;
+};
+
 export type StressTestResult = {
   testType: string;
   extractionF1: number;

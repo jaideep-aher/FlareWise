@@ -8,31 +8,35 @@ const points = [
     body: "Chief concern, timeline, severity, triggers, meds tried, and what changed since the last visit."
   },
   {
-    title: "Catch weak spots",
-    body: "Missing dates, unclear medication changes, vague pain descriptions, and unsupported claims."
+    title: "Open a finished sample",
+    body: "Try migraine, GI flare, fatigue, chest pain, or medication side effects without needing a provider key."
   },
   {
-    title: "Prioritize the visit",
-    body: "A local model estimates whether the intake looks routine, worth discussion, or higher priority."
+    title: "Carry the story forward",
+    body: "Print a one-page brief, capture what the clinician said, and log side effects or symptom changes after the visit."
   }
 ];
 
 const roadmap = [
   {
     title: "Before the visit",
-    body: "Ask adaptive questions about symptoms, pain, medication changes, concerns, and what the patient wants answered."
+    body: "Ask adaptive questions about symptoms, pain, medication changes, concerns, and what the patient wants answered.",
+    status: "Live now"
   },
   {
     title: "After the visit",
-    body: "Capture the clinician's take, prescriptions, instructions, and what the patient should watch next."
+    body: "Capture the clinician's take, prescriptions, instructions, and what the patient should watch next.",
+    status: "Live now"
   },
   {
     title: "Between visits",
-    body: "Track day one, day two, and ongoing updates so patterns do not disappear between appointments."
+    body: "Track day one, day two, and ongoing updates so patterns do not disappear between appointments.",
+    status: "Live now"
   },
   {
     title: "Long-term memory",
-    body: "Build a patient-owned timeline of flares, triggers, meds, side effects, and doctor decisions."
+    body: "Build a patient-owned timeline of flares, triggers, meds, side effects, and doctor decisions.",
+    status: "Next step"
   }
 ];
 
@@ -134,7 +138,7 @@ export function LandingPage() {
             <h2 className="mt-2 text-3xl font-semibold tracking-normal">From appointment prep to health memory.</h2>
           </div>
           <p className="max-w-2xl text-sm leading-6 text-[var(--ink-soft)]">
-            This prototype starts with pre-visit notes. The planned version follows the patient before the visit, after the visit, and through the days when treatment changes are actually felt.
+            The app now covers intake, a clinician-facing brief, and a simple after-visit memory loop. The longer-term goal is a stronger patient-owned timeline that grows across visits.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -148,7 +152,7 @@ export function LandingPage() {
               </div>
               <h3 className="text-base font-semibold">{item.title}</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">{item.body}</p>
-              <div className="mt-4 text-xs font-medium uppercase tracking-wide text-[var(--accent-strong)]">Coming soon</div>
+              <div className="mt-4 text-xs font-medium uppercase tracking-wide text-[var(--accent-strong)]">{item.status}</div>
             </div>
           ))}
         </div>

@@ -1,12 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { Activity, AlertTriangle, Cpu, Download, FileText, ShieldCheck, Table2, User } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Activity,
+  AlertTriangle,
+  ClipboardList,
+  Cpu,
+  Download,
+  FileText,
+  RefreshCw,
+  ShieldCheck,
+  TimerReset,
+  User
+} from "lucide-react";
+import { sampleCaseMap } from "@/lib/demoCases";
+import { STORAGE_KEYS } from "@/lib/storage";
 import { useSavedAnalysis } from "@/components/useSavedAnalysis";
 import type {
   AgreementReport,
   AnalysisResult,
+  CareJourneyState,
   Demographics,
   LocalModelResult,
   TransformerResult,
@@ -22,75 +36,110 @@ const emptyDemographics: Demographics = {
   currentMedications: ""
 };
 
+const emptyJourney: CareJourneyState = {
+  visitDate: "",
+  clinicianTakeaways: "",
+  medicationChanges: "",
+  followUpQuestions: "",
+  nextSteps: "",
+  watchFors: "",
+  reminders: [],
+  checkIns: []
+};
+
 export function ResultsPage() {
   const { analysis, ready } = useSavedAnalysis();
   const [demographics, setDemographics] = useState<Demographics>(emptyDemographics);
+  const [journey, setJourney] = useState<CareJourneyState>(emptyJourney);
+  const [sampleTitle, setSampleTitle] = useState("");
   const [modelView, setModelView] = useState<"neural" | "classical">("neural");
-  
+
   useEffect(() => {
-    const saved = window.localStorage.getItem("flarewise.demographics");
-    if (!saved) return;
-    try {
-      setDemographics({ ...emptyDemographics, ...(JSON.parse(saved) as Demographics) });
-    } catch {
+    const savedDemo = window.localStorage.getItem(STORAGE_KEYS.demographics);
+    const savedJourney = window.localStorage.getItem(STORAGE_KEYS.careJourney);
+    const savedSample = window.localStorage.getItem(STORAGE_KEYS.sampleCase);
+    if (savedDemo) {
+      try {
+        setDemographics({ ...emptyDemographics, ...(JSON.parse(savedDemo) as Demographics) });
+      } catch {
+      }
+    }
+    if (savedJourney) {
+      try {
+        setJourney({ ...emptyJourney, ...(JSON.parse(savedJourney) as CareJourneyState) });
+      } catch {
+      }
+    }
+    if (savedSample) {
+      setSampleTitle(sampleCaseMap[savedSample]?.title ?? "");
     }
   }, []);
-  
 
   const hasDemographics = Object.values(demographics).some((value) => value.trim());
 
-  function exportBrief() {
+  const patientSummary = useMemo(() => {
+    if (!analysis) return "";
+    const triage = analysis.triage ?? fallbackTriage(analysis.safetyFlags);
+    const firstConcern = analysis.doctorBrief.mainConcerns[0] ?? "Your main concern was captured for the visit.";
+    const firstGap = analysis.missingInformation[0];
+    const urgencyLine =
+      triage.urgencyLevel >= 4
+        ? "This should be treated as urgent rather than routine."
+        : triage.urgencyLevel >= 3
+          ? "This looks worth discussing soon with a clinician."
+          : "This looks appropriate for planned follow-up unless new warning signs appear.";
+    const gapLine = firstGap ? `The main missing detail is: ${firstGap}.` : "The story is fairly complete, but more detail still helps.";
+    return `${firstConcern}. ${urgencyLine} ${gapLine}`;
+  }, [analysis]);
+
+  function clearLocalData() {
+    Object.values(STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key));
+    window.location.assign("/workspace");
+  }
+
+  function printBrief() {
     if (!analysis) return;
-    const exportedTriage = analysis.triage ?? fallbackTriage(analysis.safetyFlags);
-
-    const demoLines: string[] = [];
-    if (hasDemographics) {
-      demoLines.push("Patient details:");
-      if (demographics.name) demoLines.push(`- Name: ${demographics.name}`);
-      const ageSex = [demographics.age && `Age ${demographics.age}`, demographics.sex]
-        .filter(Boolean)
-        .join(", ");
-      if (ageSex) demoLines.push(`- ${ageSex}`);
-      if (demographics.primaryCare) demoLines.push(`- Primary care: ${demographics.primaryCare}`);
-      if (demographics.allergies) demoLines.push(`- Allergies: ${demographics.allergies}`);
-      if (demographics.currentMedications)
-        demoLines.push(`- Current medications: ${demographics.currentMedications}`);
-      demoLines.push("");
-    }
-
-    const brief = [
-      "Mira Doctor Visit Brief",
-      "",
-      ...demoLines,
-      "Care priority:",
-      `${exportedTriage.level} (${exportedTriage.score}/100, urgency ${exportedTriage.urgencyLevel}/5)`,
-      exportedTriage.timeframe,
-      `Recommended action: ${exportedTriage.action}`,
-      ...(exportedTriage.redFlags.length ? ["", "Red flags:", ...exportedTriage.redFlags.map((item) => `- ${item}`)] : []),
-      "",
-      "Reasons:",
-      ...exportedTriage.reasons.map((item) => `- ${item}`),
-      "",
-      "Main concerns:",
-      ...analysis.doctorBrief.mainConcerns.map((item) => `- ${item}`),
-      "",
-      "Medication changes:",
-      ...analysis.doctorBrief.medicationChanges.map((item) => `- ${item}`),
-      "",
-      "Questions to ask:",
-      ...analysis.doctorBrief.questions.map((item) => `- ${item}`),
-      "",
-      "Uncertainties:",
-      ...analysis.doctorBrief.uncertainties.map((item) => `- ${item}`)
-    ].join("\n");
-
-    const blob = new Blob([brief], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "mira-doctor-brief.txt";
-    link.click();
-    URL.revokeObjectURL(url);
+    const triage = analysis.triage ?? fallbackTriage(analysis.safetyFlags);
+    const win = window.open("", "_blank", "width=900,height=1200");
+    if (!win) return;
+    const sections = [
+      ["Patient", hasDemographics ? formatPatientLine(demographics) : "Not provided"],
+      ["Priority", `${triage.level} (${triage.score}/100)`],
+      ["Timeframe", triage.timeframe],
+      ["Action", triage.action],
+      ["Main concerns", analysis.doctorBrief.mainConcerns.join("<br />") || "None listed"],
+      ["Medication changes", analysis.doctorBrief.medicationChanges.join("<br />") || "None listed"],
+      ["Questions to ask", analysis.doctorBrief.questions.join("<br />") || "None listed"],
+      ["Missing information", analysis.missingInformation.join("<br />") || "None listed"]
+    ];
+    win.document.write(`
+      <html>
+        <head>
+          <title>Mira Brief</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 32px; color: #1f2d29; }
+            h1 { margin-bottom: 8px; }
+            h2 { margin: 20px 0 6px; font-size: 16px; }
+            p { line-height: 1.5; margin: 0; }
+            .card { border: 1px solid #d7e3de; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+            .meta { color: #5f7269; font-size: 13px; margin-bottom: 20px; }
+          </style>
+        </head>
+        <body>
+          <h1>Mira one-page visit brief</h1>
+          <p class="meta">Prepared for visit support only. Not a diagnosis.</p>
+          ${sections
+            .map(
+              ([title, value]) =>
+                `<div class="card"><h2>${title}</h2><p>${value || "Not provided"}</p></div>`
+            )
+            .join("")}
+        </body>
+      </html>
+    `);
+    win.document.close();
+    win.focus();
+    win.print();
   }
 
   if (!analysis) {
@@ -98,13 +147,13 @@ export function ResultsPage() {
       <div className="mx-auto flex min-h-[calc(100vh-89px)] max-w-3xl flex-col items-center justify-center px-4 py-8 text-center sm:px-6 lg:px-8">
         <h1 className="text-3xl font-semibold">No results yet</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-          {ready ? "Paste notes on the analysis page to generate results." : "Loading results."}
+          {ready ? "Use the intake page or open a sample case to generate a brief." : "Loading results."}
         </p>
         <Link
           href="/workspace"
           className="mt-6 inline-flex h-11 items-center justify-center rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-white"
         >
-          Go to Analysis
+          Go to Intake
         </Link>
       </div>
     );
@@ -121,20 +170,33 @@ export function ResultsPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <p className="text-sm font-medium text-[var(--accent-strong)]">Step 2</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-normal">Doctor intake brief</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ink-soft)]">
-            Review the doctor-facing summary first, then open the detailed timeline, visit brief, or reliability report.
+          <p className="text-sm font-medium text-[var(--accent-strong)]">Results</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-normal">Visit brief and follow-up plan</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">
+            Review the clinician handoff first, then the patient summary, confidence notes, and the after-visit loop.
           </p>
+          {sampleTitle ? (
+            <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)]">
+              Loaded sample: {sampleTitle}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
-            onClick={exportBrief}
+            onClick={printBrief}
             className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[var(--line)] bg-white px-4 text-sm font-semibold transition hover:border-[var(--accent)]"
           >
             <Download size={17} />
-            Export Intake Brief
+            Print One-Page Brief
+          </button>
+          <button
+            type="button"
+            onClick={clearLocalData}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[var(--line)] bg-white px-4 text-sm font-semibold transition hover:border-[var(--danger)] hover:text-[var(--danger)]"
+          >
+            <TimerReset size={17} />
+            Clear Local Data
           </button>
           <Link
             href="/workspace"
@@ -145,6 +207,20 @@ export function ResultsPage() {
         </div>
       </div>
 
+      {triage.urgencyLevel >= 4 ? (
+        <section className="mb-5 rounded-lg border border-red-300 bg-red-50 p-5 text-red-950 shadow-sm">
+          <div className="flex items-start gap-3">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-700" />
+            <div>
+              <div className="text-sm font-semibold">Urgent care banner</div>
+              <p className="mt-1 text-sm leading-6">
+                This intake contains warning features. Use urgent or emergency evaluation instead of waiting for a routine appointment if symptoms are active or worsening.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {hasDemographics ? (
         <section className="mb-5 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -153,25 +229,15 @@ export function ResultsPage() {
                 <User size={18} />
               </div>
               <div>
-                <div className="text-base font-semibold">
-                  {demographics.name || "Patient"}
-                </div>
+                <div className="text-base font-semibold">{demographics.name || "Patient"}</div>
                 <div className="text-xs text-[var(--ink-soft)]">
-                  {[demographics.age && `Age ${demographics.age}`, demographics.sex]
-                    .filter(Boolean)
-                    .join(" | ") || "Demographics on file"}
+                  {[demographics.age && `Age ${demographics.age}`, demographics.sex].filter(Boolean).join(" | ") || "Demographics on file"}
                 </div>
               </div>
             </div>
-            {demographics.primaryCare ? (
-              <DemoChip label="Primary care" value={demographics.primaryCare} />
-            ) : null}
-            {demographics.allergies ? (
-              <DemoChip label="Allergies" value={demographics.allergies} warn />
-            ) : null}
-            {demographics.currentMedications ? (
-              <DemoChip label="Current meds" value={demographics.currentMedications} />
-            ) : null}
+            {demographics.primaryCare ? <DemoChip label="Primary care" value={demographics.primaryCare} /> : null}
+            {demographics.allergies ? <DemoChip label="Allergies" value={demographics.allergies} warn /> : null}
+            {demographics.currentMedications ? <DemoChip label="Current meds" value={demographics.currentMedications} /> : null}
           </div>
         </section>
       ) : null}
@@ -192,10 +258,7 @@ export function ResultsPage() {
           <div className="lg:text-right">
             <div className="flex items-center gap-1.5 lg:justify-end">
               {[1, 2, 3, 4, 5].map((pip) => (
-                <span
-                  key={pip}
-                  className={`h-2.5 w-7 rounded-full ${pip <= triage.urgencyLevel ? "bg-white" : "bg-white/25"}`}
-                />
+                <span key={pip} className={`h-2.5 w-7 rounded-full ${pip <= triage.urgencyLevel ? "bg-white" : "bg-white/25"}`} />
               ))}
             </div>
             <div className="mt-2 text-sm text-white/80">Urgency {triage.urgencyLevel}/5</div>
@@ -207,9 +270,7 @@ export function ResultsPage() {
         </div>
         {triage.redFlags.length ? (
           <div className="mt-5 rounded-md bg-black/20 px-4 py-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-white/80">
-              Red-flag rules triggered
-            </div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-white/80">Red-flag rules triggered</div>
             <ul className="mt-2 grid gap-1 text-sm text-white/90 md:grid-cols-2">
               {triage.redFlags.map((flag) => (
                 <li key={flag} className="flex items-start gap-2">
@@ -220,39 +281,44 @@ export function ResultsPage() {
             </ul>
           </div>
         ) : null}
-        <div className="mt-5 grid gap-2 md:grid-cols-3">
-          {triage.reasons.map((reason) => (
-            <div key={reason} className="rounded-md bg-white/12 px-3 py-2 text-sm leading-6 text-white/85">
-              {reason}
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 text-xs text-white/65">
-          Rule-based safety score from red-flag combinations, severity, duration, safety terms, and the local model signal.
-        </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
+      <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Pre-visit summary</h2>
+          <div className="flex items-center gap-2">
+            <ClipboardList size={18} className="text-[var(--accent-strong)]" />
+            <h2 className="text-lg font-semibold">Clinician version</h2>
+          </div>
           <p className="mt-3 text-base leading-8 text-[var(--ink-soft)]">{analysis.weeklySummary}</p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <BriefSection title="Chief concern" items={analysis.doctorBrief.mainConcerns} />
+            <BriefSection title="What to ask next" items={analysis.doctorBrief.questions} />
+            <BriefSection title="Meds tried or changes" items={analysis.doctorBrief.medicationChanges} />
+            <BriefSection title="Missing information" items={analysis.missingInformation} />
+          </div>
         </section>
 
-        <section className="grid gap-3">
+        <section className="grid gap-4">
+          <div className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <User size={18} className="text-[var(--accent-strong)]" />
+              <h2 className="text-lg font-semibold">Patient version</h2>
+            </div>
+            <p className="mt-3 text-sm leading-7 text-[var(--ink-soft)]">{patientSummary}</p>
+          </div>
+
           <div className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-semibold">Brief quality check</div>
-                <div className="mt-1 text-xs text-[var(--ink-soft)]">Checks support, gaps, and timing.</div>
+                <div className="text-sm font-semibold">Confidence and uncertainty</div>
+                <div className="mt-1 text-xs text-[var(--ink-soft)]">How to read the brief without over-trusting it.</div>
               </div>
               <div className="text-right">
                 <div className="text-3xl font-semibold text-[var(--foreground)]">
                   {analysis.reliability.score}
                   <span className="text-sm text-[var(--ink-soft)]">/100</span>
                 </div>
-                <div className="text-[11px] text-[var(--ink-soft)]">
-                  {analysis.reliability.issues.length} issue{analysis.reliability.issues.length === 1 ? "" : "s"}
-                </div>
+                <div className="text-[11px] text-[var(--ink-soft)]">{analysis.reliability.issues.length} issue{analysis.reliability.issues.length === 1 ? "" : "s"}</div>
               </div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
@@ -260,27 +326,22 @@ export function ResultsPage() {
               <MiniMetric label="Issues" value={analysis.reliability.issues.length} />
               <MiniMetric label="Flags" value={visibleSafetyFlags.length} />
             </div>
+            <div className="mt-4 grid gap-2">
+              <ConfidenceLine label="High confidence" body="Direct symptom facts, strong negations, and repeated details from the note." />
+              <ConfidenceLine label="Medium confidence" body="Likely relationships that still need detail such as exact date, dose, or frequency." />
+              <ConfidenceLine label="Low confidence" body="Any pattern, trigger, or timeline link that the note hints at but does not fully prove." />
+            </div>
           </div>
 
-          <div
-            className={`rounded-lg border p-5 shadow-sm ${
-              visibleSafetyFlags.length
-                ? "border-amber-200 bg-amber-50 text-amber-950"
-                : "border-[var(--line)] bg-white text-[var(--foreground)]"
-            }`}
-          >
+          <div className={`rounded-lg border p-5 shadow-sm ${visibleSafetyFlags.length ? "border-amber-200 bg-amber-50 text-amber-950" : "border-[var(--line)] bg-white text-[var(--foreground)]"}`}>
             <div className="flex items-start gap-3">
-              <AlertTriangle
-                size={18}
-                className={visibleSafetyFlags.length ? "text-amber-700" : "text-[var(--accent)]"}
-              />
+              <AlertTriangle size={18} className={visibleSafetyFlags.length ? "text-amber-700" : "text-[var(--accent)]"} />
               <div>
                 <div className="text-sm font-semibold">
                   {visibleSafetyFlags.length ? "Needs clinician discussion" : "No urgent wording detected"}
                 </div>
                 <p className="mt-1 text-xs leading-5 opacity-75">
-                  {visibleSafetyFlags[0]?.message ??
-                    "The rule check did not find urgent trigger terms in the note."}
+                  {visibleSafetyFlags[0]?.message ?? "The rule check did not find urgent trigger terms in the note."}
                 </p>
               </div>
             </div>
@@ -288,20 +349,7 @@ export function ResultsPage() {
         </section>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-3">
-        {analysis.doctorBrief.mainConcerns.length ? (
-          <BriefPreview title="Main concerns" items={analysis.doctorBrief.mainConcerns} />
-        ) : null}
-        {analysis.doctorBrief.questions.length ? (
-          <BriefPreview title="Questions to ask" items={analysis.doctorBrief.questions} />
-        ) : null}
-        <BriefPreview
-          title="Needs clarification"
-          items={analysis.missingInformation.length ? analysis.missingInformation : analysis.doctorBrief.uncertainties}
-        />
-      </div>
-
-      {transformer || localModel ? (
+      {(transformer || localModel) ? (
         <ModelEstimateCard
           transformer={transformer}
           localModel={localModel}
@@ -312,38 +360,95 @@ export function ResultsPage() {
       ) : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
-        <ResultLink
-          href="/timeline"
-          icon={<Table2 size={19} />}
-          title="Timeline"
-          body="See structured events, dates, details, confidence, and source quotes."
-        />
-        <ResultLink
-          href="/brief"
-          icon={<FileText size={19} />}
-          title="Doctor Brief"
-          body="Open concerns, medication changes, follow-up questions, and uncertainties."
-        />
-        <ResultLink
-          href="/reliability"
-          icon={<ShieldCheck size={19} />}
-          title="Reliability"
-          body="Inspect unsupported claims, missed details, negation errors, and warnings."
-        />
+        <ResultLink href="/timeline" icon={<FileText size={19} />} title="Timeline" body="See extracted events, timing, source quotes, and confidence labels." />
+        <ResultLink href="/reliability" icon={<ShieldCheck size={19} />} title="Reliability" body="Inspect unsupported claims, missing details, and warning rules." />
+        <ResultLink href="/journey" icon={<RefreshCw size={19} />} title="After-visit loop" body="Capture clinician takeaways, medication changes, reminders, and daily check-ins." />
       </div>
 
       <section className="mt-5 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Timeline preview</h2>
-        <div className="mt-3 grid gap-2">
-          {analysis.events.slice(0, 5).map((event) => (
-            <div key={event.id} className="grid gap-2 rounded-md border border-[var(--line)] bg-[var(--muted)] p-3 text-sm sm:grid-cols-[110px_120px_1fr]">
-              <div className="font-medium">{event.date}</div>
-              <div className="capitalize text-[var(--ink-soft)]">{event.type.replace(/_/g, " ")}</div>
-              <div>{event.name}</div>
-            </div>
-          ))}
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+          <div>
+            <h2 className="text-lg font-semibold">After-visit and between-visit loop</h2>
+            <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">
+              Turn the brief into a running health memory by capturing what the clinician said and what changed after the visit.
+            </p>
+          </div>
+          <Link
+            href="/journey"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white"
+          >
+            Open Journey
+          </Link>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <JourneyCard title="What the doctor said" body={journey.clinicianTakeaways || "No clinician takeaways stored yet."} />
+          <JourneyCard title="Medication changes" body={journey.medicationChanges || "No medication changes stored yet."} />
+          <JourneyCard title="Next steps and reminders" body={journey.nextSteps || journey.reminders.join(", ") || "No follow-up plan stored yet."} />
         </div>
       </section>
+
+      <section className="mt-5 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-semibold">Trust and safety</h2>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <TrustCard title="Where processing happens" body="Sample cases are fully local. Provider-backed analysis sends the note to the configured server route only when you generate a live brief." />
+          <TrustCard title="What is stored" body="Draft answers, demographics, results, and follow-up notes are stored in this browser until you clear them." />
+          <TrustCard title="Delete and reset" body="Use Clear Local Data to remove the intake, results, and follow-up memory from this browser." />
+          <TrustCard title="Decision boundary" body="This app organizes a story for a visit. It does not diagnose, prescribe, or replace urgent evaluation." />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function formatPatientLine(demographics: Demographics) {
+  return [
+    demographics.name,
+    demographics.age && `Age ${demographics.age}`,
+    demographics.sex,
+    demographics.primaryCare && `Primary care: ${demographics.primaryCare}`
+  ]
+    .filter(Boolean)
+    .join(" | ");
+}
+
+function BriefSection({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+      <div className="text-sm font-semibold">{title}</div>
+      <ul className="mt-3 grid gap-2">
+        {(items.length ? items : ["None listed"]).map((item) => (
+          <li key={item} className="text-sm leading-6 text-[var(--foreground)]">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ConfidenceLine({ label, body }: { label: string; body: string }) {
+  return (
+    <div className="rounded-md bg-[var(--muted)] px-3 py-2">
+      <div className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)]">{label}</div>
+      <div className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">{body}</div>
+    </div>
+  );
+}
+
+function TrustCard({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+      <div className="text-sm font-semibold">{title}</div>
+      <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">{body}</p>
+    </div>
+  );
+}
+
+function JourneyCard({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+      <div className="text-sm font-semibold">{title}</div>
+      <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">{body}</p>
     </div>
   );
 }
@@ -394,10 +499,10 @@ function ModelEstimateCard({
         <div>
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
             <Cpu size={16} />
-            Likely symptom area estimate
+            Broad symptom-area estimate
           </div>
           <p className="mt-1 text-xs text-[var(--ink-soft)]">
-            A broad symptom-area estimate to help triage. Not a diagnosis.
+            This is a routing hint, not a diagnosis. Disagreement between models should lower trust.
           </p>
         </div>
         {showToggle ? (
@@ -405,22 +510,14 @@ function ModelEstimateCard({
             <button
               type="button"
               onClick={() => onView("neural")}
-              className={`rounded-md px-3 py-1.5 transition ${
-                effective === "neural"
-                  ? "bg-white text-[var(--accent-strong)] shadow-sm"
-                  : "text-[var(--ink-soft)]"
-              }`}
+              className={`rounded-md px-3 py-1.5 transition ${effective === "neural" ? "bg-white text-[var(--accent-strong)] shadow-sm" : "text-[var(--ink-soft)]"}`}
             >
               DistilBERT
             </button>
             <button
               type="button"
               onClick={() => onView("classical")}
-              className={`rounded-md px-3 py-1.5 transition ${
-                effective === "classical"
-                  ? "bg-white text-[var(--accent-strong)] shadow-sm"
-                  : "text-[var(--ink-soft)]"
-              }`}
+              className={`rounded-md px-3 py-1.5 transition ${effective === "classical" ? "bg-white text-[var(--accent-strong)] shadow-sm" : "text-[var(--ink-soft)]"}`}
             >
               TF-IDF
             </button>
@@ -430,11 +527,9 @@ function ModelEstimateCard({
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <div className="rounded-md bg-[var(--foreground)] p-5 text-white">
-          <div className="text-sm text-white/70">Most likely area</div>
+          <div className="text-sm text-white/70">Top area</div>
           <div className="mt-2 text-2xl font-semibold">{selected.domain}</div>
-          <div className="mt-2 text-sm text-white/70">
-            Confidence {Math.round(selected.confidence * 100)}%
-          </div>
+          <div className="mt-2 text-sm text-white/70">Confidence {Math.round(selected.confidence * 100)}%</div>
         </div>
         <div className="rounded-md border border-[var(--line)] bg-[var(--muted)] p-5">
           <div className="text-sm text-[var(--ink-soft)]">Other possibilities</div>
@@ -451,17 +546,10 @@ function ModelEstimateCard({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-soft)]">
         <span>
-          Showing: <span className="font-medium text-[var(--foreground)]">{selected.modelLabel}</span> ·{" "}
-          {selected.note}
+          Showing: <span className="font-medium text-[var(--foreground)]">{selected.modelLabel}</span> · {selected.note}
         </span>
         {showToggle && agreement ? (
-          <span
-            className={`rounded-md px-2 py-0.5 font-medium ${
-              agreement.agree
-                ? "bg-[var(--accent-soft)] text-[var(--accent-strong)]"
-                : "bg-amber-50 text-amber-800"
-            }`}
-          >
+          <span className={`rounded-md px-2 py-0.5 font-medium ${agreement.agree ? "bg-[var(--accent-soft)] text-[var(--accent-strong)]" : "bg-amber-50 text-amber-800"}`}>
             {agreement.agree ? "Both models agree" : "Models differ"}
           </span>
         ) : null}
@@ -491,12 +579,8 @@ function fallbackTriage(safetyFlags: AnalysisResult["safetyFlags"]): TriageScore
     score: urgent ? 70 : 25,
     level: urgent ? "Priority" : "Routine",
     urgencyLevel: urgent ? 4 : 2,
-    timeframe: urgent
-      ? "Same day or next available clinician advice"
-      : "Bring up at the next routine visit",
-    action: urgent
-      ? "Contact a clinician today or use urgent care."
-      : "Mention this at your next routine visit.",
+    timeframe: urgent ? "Same day or next available clinician advice" : "Bring up at the next routine visit",
+    action: urgent ? "Contact a clinician today or use urgent care." : "Mention this at your next routine visit.",
     reasons: urgent
       ? [safetyFlags.find((flag) => flag.level !== "routine")?.message ?? "Clinician discussion may be needed."]
       : ["No urgent trigger terms or high severity were detected."],
@@ -513,21 +597,11 @@ function MiniMetric({ label, value }: { label: string; value: number }) {
   );
 }
 
-function BriefPreview({ title, items }: { title: string; items: string[] }) {
-  const visible = items.length ? items.slice(0, 3) : ["No major gaps listed."];
-
+function DemoChip({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <section className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <ul className="mt-3 space-y-2 text-sm leading-6 text-[var(--ink-soft)]">
-        {visible.map((item) => (
-          <li key={item} className="flex gap-2">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className={`rounded-full px-3 py-1 text-xs font-medium ${warn ? "bg-amber-50 text-amber-900" : "bg-[var(--muted)] text-[var(--foreground)]"}`}>
+      {label}: {value}
+    </div>
   );
 }
 
@@ -543,28 +617,14 @@ function ResultLink({
   body: string;
 }) {
   return (
-    <Link
-      href={href}
-      className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm transition hover:border-[var(--accent)]"
-    >
-      <span className="text-[var(--accent)]">{icon}</span>
-      <span className="mt-3 block text-lg font-semibold">{title}</span>
-      <span className="mt-2 block text-sm leading-6 text-[var(--ink-soft)]">{body}</span>
+    <Link href={href} className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm transition hover:border-[var(--accent)] hover:shadow-md">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-strong)]">
+          {icon}
+        </div>
+        <div className="text-base font-semibold">{title}</div>
+      </div>
+      <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">{body}</p>
     </Link>
-  );
-}
-
-function DemoChip({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div
-      className={`max-w-xs rounded-lg border px-3 py-1.5 text-xs ${
-        warn
-          ? "border-amber-200 bg-amber-50 text-amber-900"
-          : "border-[var(--line)] bg-[var(--muted)] text-[var(--foreground)]"
-      }`}
-    >
-      <span className="font-semibold uppercase tracking-wide opacity-70">{label}</span>
-      <div className="mt-0.5 truncate">{value}</div>
-    </div>
   );
 }
