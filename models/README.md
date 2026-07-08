@@ -10,6 +10,10 @@ The majority-class and random-by-prior baselines are computed at evaluation time
 
 TF-IDF multinomial logistic regression, trained from scratch in JavaScript. The trained artifact is committed at `src/lib/ml/model.json`. Retrain it with `npm run train:local-nlp`.
 
+## Custom local feature model
+
+The repo also ships a second local TF-IDF logistic model for note completeness. It predicts whether a note already contains timeline, severity, location, triggers, meds tried, daily impact, and prior-care detail, then turns low-confidence slots into follow-up prompts. The trained artifact is committed at `src/lib/ml/coverage-model.json`.
+
 ## Deep learning model
 
 DistilBERT fine-tuned on the symptom corpus, exported to ONNX for in-browser inference through Transformers.js.

@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { buildDatasets, trainLR, predict } from "./train-local-nlp.mjs";
+import { buildCoverageDatasets, buildDatasets, trainLR, predict } from "./train-local-nlp.mjs";
 
 const DISTILBERT_REPORTED = {
   name: "DistilBERT (fine-tuned, neural)",
@@ -147,7 +147,8 @@ function sensitivitySweep(domainTrain, domainTest, vocab, idf, labels, fractions
       const model = trainLR(subset, vocab, idf, presentLabels, {
         epochs: 25,
         lr: 0.6,
-        l2: 5e-5
+        l2: 5e-5,
+        seed: 1000 + seed * 11 + Math.round(fraction * 100)
       });
       const pairs = classicalPairs(model, domainTest, vocabSet, idf);
       const metrics = classificationMetrics(labels, pairs);
@@ -299,7 +300,13 @@ function formatPercent(value) {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-function buildSummary({ domainComparison, priorityComparison, sensitivity, mispredictions }) {
+function buildSummary({
+  domainComparison,
+  priorityComparison,
+  coverageComparison,
+  sensitivity,
+  mispredictions
+}) {
   const lines = [];
   lines.push("# Model evaluation");
   lines.push("");
@@ -343,6 +350,16 @@ function buildSummary({ domainComparison, priorityComparison, sensitivity, mispr
     );
   }
   lines.push("");
+  lines.push("## Coverage-gap detector: local custom NLP feature");
+  lines.push("");
+  lines.push("These scores are from the synthetic held-out completeness set used to train the note-coverage feature. They show the feature wiring is consistent, but they are easier than the real symptom-domain task and should be read as optimistic.");
+  lines.push("");
+  lines.push("| Slot | Accuracy | Macro-F1 |");
+  lines.push("| --- | --- | --- |");
+  for (const row of coverageComparison) {
+    lines.push(`| ${row.name} | ${formatPercent(row.accuracy)} | ${row.macroF1.toFixed(3)} |`);
+  }
+  lines.push("");
   lines.push("## Error analysis: sample mispredictions");
   lines.push("");
   mispredictions.forEach((item, index) => {
@@ -355,6 +372,7 @@ function buildSummary({ domainComparison, priorityComparison, sensitivity, mispr
 
 async function main() {
   const datasets = await buildDatasets();
+  const coverageData = buildCoverageDatasets();
   const {
     domainTrain,
     domainTest,
@@ -370,7 +388,8 @@ async function main() {
   const domainModel = trainLR(domainTrain, vocab, idf, domainLabels, {
     epochs: 35,
     lr: 0.6,
-    l2: 5e-5
+    l2: 5e-5,
+    seed: 11
   });
   const domainClassicalPairs = classicalPairs(domainModel, domainTest, vocabSet, idf);
   const domainClassical = classificationMetrics(domainLabels, domainClassicalPairs);
@@ -385,7 +404,8 @@ async function main() {
   const priorityModel = trainLR(priorityTrain, vocab, idf, priorityLabels, {
     epochs: 30,
     lr: 0.5,
-    l2: 5e-5
+    l2: 5e-5,
+    seed: 21
   });
   const priorityClassicalPairs = classicalPairs(priorityModel, priorityTest, vocabSet, idf);
   const priorityClassical = classificationMetrics(priorityLabels, priorityClassicalPairs);
@@ -407,6 +427,39 @@ async function main() {
   );
 
   const mispredictions = collectMispredictions(domainClassicalPairs, 5);
+
+  const coverageComparison = [];
+  const coveragePerField = {};
+  const coverageVocabSet = new Set(coverageData.vocab);
+  for (const field of coverageData.fields) {
+    const model = trainLR(
+      coverageData.trainRows[field.id],
+      coverageData.vocab,
+      coverageData.idf,
+      coverageData.labels,
+      {
+        epochs: 22,
+        lr: 0.45,
+        l2: 5e-5,
+        seed: 100 + coverageData.fields.findIndex((item) => item.id === field.id)
+      }
+    );
+    const pairs = classicalPairs(model, coverageData.testRows[field.id], coverageVocabSet, coverageData.idf);
+    const metrics = classificationMetrics(coverageData.labels, pairs);
+    coverageComparison.push({
+      name: field.title,
+      type: "custom local model",
+      accuracy: metrics.accuracy,
+      macroF1: metrics.macroF1
+    });
+    coveragePerField[field.id] = {
+      title: field.title,
+      question: field.question,
+      accuracy: metrics.accuracy,
+      macroF1: metrics.macroF1,
+      byClass: metrics.byClass
+    };
+  }
 
   const domainComparison = [
     {
@@ -471,6 +524,10 @@ async function main() {
       classicalPerClass: priorityClassical.byClass,
       majorityClassLabel: priorityMajorityLabel,
       randomBaseline: priorityRandom
+    },
+    coverage: {
+      comparison: coverageComparison,
+      byField: coveragePerField
     }
   };
 
@@ -493,6 +550,10 @@ async function main() {
     JSON.stringify({ examples: mispredictions }, null, 2)
   );
   await fs.writeFile(
+    path.join(outDir, "coverage_comparison.json"),
+    JSON.stringify(outputs.coverage, null, 2)
+  );
+  await fs.writeFile(
     path.join(outDir, "confusion_domain.svg"),
     svgConfusion(domainLabels, domainClassical.confusion, "Domain confusion matrix (classical)")
   );
@@ -502,7 +563,7 @@ async function main() {
   );
   await fs.writeFile(
     path.join(outDir, "EVALUATION.md"),
-    buildSummary({ domainComparison, priorityComparison, sensitivity, mispredictions })
+    buildSummary({ domainComparison, priorityComparison, coverageComparison, sensitivity, mispredictions })
   );
 
   console.log(
@@ -510,6 +571,7 @@ async function main() {
       {
         domainComparison,
         priorityComparison,
+        coverageComparison,
         sensitivity,
         mispredictionCount: mispredictions.length,
         outputDir: "data/outputs"

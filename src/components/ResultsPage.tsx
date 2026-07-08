@@ -360,6 +360,7 @@ export function ResultsPage() {
       ) : null}
 
       {localModel ? <MultiSystemPatternCard localModel={localModel} /> : null}
+      {localModel ? <CoverageGapCard localModel={localModel} /> : null}
       {localModel ? <LocalEvidenceCard localModel={localModel} /> : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
@@ -613,6 +614,89 @@ function LocalEvidenceCard({ localModel }: { localModel: LocalModelResult }) {
           Generate a live brief from typed notes to see sentence-level evidence from the local model.
         </div>
       )}
+    </section>
+  );
+}
+
+function CoverageGapCard({ localModel }: { localModel: LocalModelResult }) {
+  const coverageSignals = localModel.coverageSignals ?? [];
+
+  if (!coverageSignals.length) return null;
+
+  return (
+    <section className="mt-5 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+        <div>
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
+            <Cpu size={16} />
+            Local coverage-gap detector
+          </div>
+          <p className="mt-1 text-xs text-[var(--ink-soft)]">
+            This custom local NLP model checks whether the note already contains the details a clinician usually needs next, then ranks the likely gaps.
+          </p>
+        </div>
+        <div className="text-xs text-[var(--ink-soft)]">
+          {localModel.coverageModelName ? `${localModel.coverageModelName}` : "Local TF-IDF coverage model"}
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid gap-3">
+          {coverageSignals.map((item) => (
+            <div key={item.id} className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold">{item.title}</div>
+                  <div className="mt-1 text-xs text-[var(--ink-soft)]">{item.question}</div>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    item.status === "present"
+                      ? "bg-emerald-50 text-emerald-900"
+                      : item.status === "missing"
+                        ? "bg-amber-50 text-amber-900"
+                        : "bg-sky-50 text-sky-900"
+                  }`}
+                >
+                  {item.status === "present"
+                    ? "Already in note"
+                    : item.status === "missing"
+                      ? "Likely missing"
+                      : "Needs confirmation"}
+                </span>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
+                <div
+                  className={`h-full rounded-full ${
+                    item.status === "present"
+                      ? "bg-emerald-600"
+                      : item.status === "missing"
+                        ? "bg-amber-500"
+                        : "bg-sky-500"
+                  }`}
+                  style={{ width: `${Math.max(8, Math.round(Math.max(item.presentConfidence, item.missingConfidence) * 100))}%` }}
+                />
+              </div>
+              <div className="mt-2 text-xs text-[var(--ink-soft)]">
+                Present {Math.round(item.presentConfidence * 100)}% · Missing {Math.round(item.missingConfidence * 100)}%
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+          <div className="text-sm font-semibold">Best next asks from the local model</div>
+          <div className="mt-3 grid gap-2">
+            {(localModel.suggestedQuestions?.length
+              ? localModel.suggestedQuestions
+              : ["The note looks fairly complete. Confirm the main concern and timeline in person."]).map((question) => (
+              <div key={question} className="rounded-lg bg-white px-3 py-3 text-sm leading-6 text-[var(--foreground)]">
+                {question}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

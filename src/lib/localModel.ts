@@ -1,4 +1,5 @@
 import model from "@/lib/ml/model.json";
+import { detectCoverageSignals } from "@/lib/coverageModel";
 import type { LocalModelResult } from "@/lib/types";
 
 type LRHead = {
@@ -205,8 +206,8 @@ function decide(
 
 export function classifyWithLocalModel(text: string): LocalModelResult {
   const sentences = splitSentences(text);
-  const coverage = vocabCoverage(text);
-  const sufficient = coverage.inVocabTokens >= MIN_IN_VOCAB_TOKENS;
+  const vocabStats = vocabCoverage(text);
+  const sufficient = vocabStats.inVocabTokens >= MIN_IN_VOCAB_TOKENS;
 
   const domain = aggregate(ARTIFACT.models.domain, sentences, "no_clear_domain");
   const priority = aggregate(ARTIFACT.models.priority, sentences, null);
@@ -225,6 +226,7 @@ export function classifyWithLocalModel(text: string): LocalModelResult {
     domainMix.length >= 2 &&
     domainMix[0].share < 0.8 &&
     (domainMix[1].share >= 0.2 || domainMix[1].sentenceCount >= 2);
+  const coverageSignals = detectCoverageSignals(text);
   const reportedAccuracy =
     ARTIFACT.models.domain.metrics.intake?.accuracy ??
     ARTIFACT.models.domain.metrics.test.accuracy;
@@ -273,12 +275,16 @@ export function classifyWithLocalModel(text: string): LocalModelResult {
       priority: readableLabel(prediction.label),
       confidence: prediction.confidence
     })),
-    coverage: { ...coverage, sufficient },
+    coverage: { ...vocabStats, sufficient },
     signalSentences: domain.signalSentences,
     ambiguityGap,
     sentenceEvidence,
     domainMix,
     mixedDomainSignal,
+    coverageSignals: coverageSignals.coverageSignals,
+    suggestedQuestions: coverageSignals.suggestedQuestions,
+    coverageModelName: coverageSignals.modelName,
+    coverageModelType: coverageSignals.modelType,
     testAccuracy: reportedAccuracy,
     priorityTestAccuracy: ARTIFACT.models.priority.metrics.test.accuracy,
     trainingRows: ARTIFACT.models.domain.metrics.train.total,

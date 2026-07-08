@@ -21,6 +21,9 @@ type ModelComparison = {
   priority: {
     comparison: ComparisonRow[];
   };
+  coverage: {
+    comparison: ComparisonRow[];
+  };
 };
 
 type ConfusionData = {
@@ -82,17 +85,35 @@ function tidyLabel(value: string) {
   return value.replace(/_/g, " ");
 }
 
-async function loadJson<T>(filePath: string): Promise<T> {
-  const fullPath = path.join(process.cwd(), filePath);
-  const raw = await fs.readFile(fullPath, "utf8");
-  return JSON.parse(raw) as T;
+async function loadComparison() {
+  const raw = await fs.readFile(
+    path.join(process.cwd(), "data", "outputs", "model_comparison.json"),
+    "utf8"
+  );
+  return JSON.parse(raw) as ModelComparison;
+}
+
+async function loadConfusion() {
+  const raw = await fs.readFile(
+    path.join(process.cwd(), "data", "outputs", "confusion_domain.json"),
+    "utf8"
+  );
+  return JSON.parse(raw) as ConfusionData;
+}
+
+async function loadMispredictions() {
+  const raw = await fs.readFile(
+    path.join(process.cwd(), "data", "outputs", "mispredictions.json"),
+    "utf8"
+  );
+  return JSON.parse(raw) as MispredictionData;
 }
 
 export default async function Method() {
   const [comparison, confusion, mispredictions] = await Promise.all([
-    loadJson<ModelComparison>("data/outputs/model_comparison.json"),
-    loadJson<ConfusionData>("data/outputs/confusion_domain.json"),
-    loadJson<MispredictionData>("data/outputs/mispredictions.json")
+    loadComparison(),
+    loadConfusion(),
+    loadMispredictions()
   ]);
 
   const weakestClass = Object.entries(comparison.domain.classicalPerClass).sort((a, b) => a[1].recall - b[1].recall)[0];
@@ -150,6 +171,33 @@ export default async function Method() {
                     <td className="px-4 py-4">{pct(row.accuracy)}</td>
                     <td className="px-4 py-4">{pct(row.macroF1)}</td>
                     <td className="px-4 py-4 text-[var(--ink-soft)]">Priority classification</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold">Custom local model for note completeness</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">
+            This second local NLP feature does not classify symptom domains. It checks whether a note already contains timeline, severity, location, triggers, meds tried, daily impact, and prior-care context, then turns low-confidence slots into suggested follow-up questions.
+          </p>
+          <div className="mt-4 overflow-x-auto rounded-md border border-[var(--line)] soft-scroll">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="bg-[var(--muted)] text-xs uppercase text-[var(--ink-soft)]">
+                <tr>
+                  <th className="px-4 py-3">Coverage slot</th>
+                  <th className="px-4 py-3">Accuracy</th>
+                  <th className="px-4 py-3">Macro-F1</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--line)]">
+                {comparison.coverage.comparison.map((row) => (
+                  <tr key={`coverage-${row.name}`}>
+                    <td className="px-4 py-4 font-medium">{row.name}</td>
+                    <td className="px-4 py-4">{pct(row.accuracy)}</td>
+                    <td className="px-4 py-4">{pct(row.macroF1)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -52,6 +52,16 @@ export async function runAnalysis(
 - broad symptom domain: ${localModel.topDomain} (confidence ${(localModel.confidence * 100).toFixed(0)}%)
 - appointment priority: ${localModel.priority} (confidence ${(localModel.priorityConfidence * 100).toFixed(0)}%)
 - vocab coverage: ${localModel.coverage.inVocabTokens}/${localModel.coverage.totalTokens} tokens matched
+- likely missing detail categories from a second local coverage model: ${
+      localModel.coverageSignals
+        ?.filter((item) => item.status !== "present")
+        .slice(0, 4)
+        .map((item) => `${item.title} (${Math.round(item.missingConfidence * 100)}%)`)
+        .join(", ") || "none"
+    }
+- suggested follow-up questions from the local coverage model: ${
+      localModel.suggestedQuestions?.join(" | ") || "none"
+    }
 
 Treat this as a SECOND OPINION, not ground truth. If the notes clearly disagree with these labels, disregard them and add an entry to "missingInformation" saying "Local classifier suggested <X> but notes do not support that - needs verification". If they agree, you may reference the broad domain in mainConcerns or patterns without medicalising it.`
     : `A locally trained TF-IDF multinomial logistic regression classifier ran on the notes but matched too few in-vocab tokens (${localModel.coverage.inVocabTokens} of ${localModel.coverage.totalTokens}) to produce a useful signal. Do not reference any specific domain or priority from it.`;

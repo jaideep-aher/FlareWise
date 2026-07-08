@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-06-24T22:52:03.018Z",
+  "generatedAt": "2026-07-08T15:47:41.487Z",
   "testRows": {
     "domain": 332,
     "priority": 332
@@ -21,8 +21,8 @@
       {
         "name": "TF-IDF logistic regression",
         "type": "classical",
-        "accuracy": 0.9759036144578314,
-        "macroF1": 0.9744454808420139
+        "accuracy": 0.9789156626506024,
+        "macroF1": 0.9771873561915447
       },
       {
         "name": "DistilBERT (fine-tuned, neural)",
@@ -39,9 +39,9 @@
         "support": 38
       },
       "gastrointestinal_or_urinary": {
-        "precision": 0.9473684210526315,
-        "recall": 0.9473684210526315,
-        "f1": 0.9473684210526315,
+        "precision": 0.9487179487179487,
+        "recall": 0.9736842105263158,
+        "f1": 0.9610389610389611,
         "support": 38
       },
       "infection_or_fever": {
@@ -63,9 +63,9 @@
         "support": 29
       },
       "no_clear_domain": {
-        "precision": 0.9836065573770492,
+        "precision": 1,
         "recall": 1,
-        "f1": 0.9917355371900827,
+        "f1": 1,
         "support": 60
       },
       "respiratory_or_immune": {
@@ -98,46 +98,234 @@
       {
         "name": "Majority class (routine_tracking)",
         "type": "naive baseline",
-        "accuracy": 0.5903614457831325,
-        "macroF1": 0.2474747474747475
+        "accuracy": 0.5963855421686747,
+        "macroF1": 0.24905660377358493
       },
       {
         "name": "Random by prior",
         "type": "naive baseline",
-        "accuracy": 0.4284134703338634,
+        "accuracy": 0.4300971615479103,
         "macroF1": null
       },
       {
         "name": "TF-IDF logistic regression",
         "type": "classical",
-        "accuracy": 0.927710843373494,
-        "macroF1": 0.9069425178570568
+        "accuracy": 0.9216867469879518,
+        "macroF1": 0.8940984117097477
       }
     ],
     "classicalPerClass": {
       "clinician_discussion": {
-        "precision": 0.9111111111111111,
-        "recall": 0.803921568627451,
-        "f1": 0.8541666666666666,
+        "precision": 0.8863636363636364,
+        "recall": 0.7647058823529411,
+        "f1": 0.8210526315789474,
         "support": 51
       },
       "priority_review": {
-        "precision": 0.8804347826086957,
-        "recall": 0.9529411764705882,
-        "f1": 0.9152542372881357,
-        "support": 85
+        "precision": 0.8953488372093024,
+        "recall": 0.927710843373494,
+        "f1": 0.9112426035502958,
+        "support": 83
       },
       "routine_tracking": {
-        "precision": 0.9538461538461539,
-        "recall": 0.9489795918367347,
-        "f1": 0.9514066496163682,
-        "support": 196
+        "precision": 0.9405940594059405,
+        "recall": 0.9595959595959596,
+        "f1": 0.95,
+        "support": 198
       }
     },
     "majorityClassLabel": "routine_tracking",
     "randomBaseline": {
       "uniform": 0.3333333333333333,
-      "priorWeighted": 0.4284134703338634
+      "priorWeighted": 0.4300971615479103
+    }
+  },
+  "coverage": {
+    "comparison": [
+      {
+        "name": "Symptom timeline",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      },
+      {
+        "name": "Severity",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      },
+      {
+        "name": "Body location",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      },
+      {
+        "name": "Triggers or pattern",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      },
+      {
+        "name": "Meds tried",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      },
+      {
+        "name": "Daily impact",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      },
+      {
+        "name": "Prior care",
+        "type": "custom local model",
+        "accuracy": 1,
+        "macroF1": 1
+      }
+    ],
+    "byField": {
+      "timeline": {
+        "title": "Symptom timeline",
+        "question": "When did it start, and has it been getting better, worse, or staying the same?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 180
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 240
+          }
+        }
+      },
+      "severity": {
+        "title": "Severity",
+        "question": "How bad is it on a scale of 0 to 10?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 177
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 243
+          }
+        }
+      },
+      "location": {
+        "title": "Body location",
+        "question": "Where exactly do you feel it?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 190
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 230
+          }
+        }
+      },
+      "triggers": {
+        "title": "Triggers or pattern",
+        "question": "Does anything make it better or worse?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 203
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 217
+          }
+        }
+      },
+      "meds_tried": {
+        "title": "Meds tried",
+        "question": "What have you already tried, and did it help?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 166
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 254
+          }
+        }
+      },
+      "daily_impact": {
+        "title": "Daily impact",
+        "question": "How is this affecting daily life or sleep?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 196
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 224
+          }
+        }
+      },
+      "prior_care": {
+        "title": "Prior care",
+        "question": "What did a clinician say last time, and what changed since then?",
+        "accuracy": 1,
+        "macroF1": 1,
+        "byClass": {
+          "absent": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 167
+          },
+          "present": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "support": 253
+          }
+        }
+      }
     }
   }
 }

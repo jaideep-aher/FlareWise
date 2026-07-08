@@ -148,6 +148,17 @@ export type LocalModelResult = {
     sentenceCount: number;
   }>;
   mixedDomainSignal?: boolean;
+  coverageSignals?: Array<{
+    id: string;
+    title: string;
+    question: string;
+    presentConfidence: number;
+    missingConfidence: number;
+    status: "present" | "missing" | "unclear";
+  }>;
+  suggestedQuestions?: string[];
+  coverageModelName?: string;
+  coverageModelType?: string;
 };
 
 export type Demographics = {

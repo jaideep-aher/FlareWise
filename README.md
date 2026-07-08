@@ -29,6 +29,7 @@ Those are exactly the errors a clinician cannot afford, so the whole evaluation 
 - Writes a cautious doctor brief with concerns, medication changes, questions, and open uncertainties
 - Classifies the note into a symptom domain with two independent models and compares them side by side
 - Detects when the note looks multi-system instead of pretending every patient story belongs to one clean domain
+- Runs a second local NLP model that checks whether the note already includes timeline, severity, location, triggers, meds tried, daily impact, and prior-care detail
 - Runs a deterministic urgency triage with negation-aware red-flag rules before anything is displayed
 - Audits the generated text for unsupported claims, missed details, negation slips, and temporal slips
 - Ships stress tests for typo-heavy, vague, negated, contradictory, and urgent notes
@@ -40,8 +41,9 @@ Mira runs five layers, classical through neural, and the rule is that the safety
 1. **Triage rules** drive the urgency score. These are deterministic and negation-aware, so urgency never depends on generated text.
 2. **TF-IDF + multinomial logistic regression**, written from scratch in JavaScript, reads the symptom domain. Bundled in `src/lib/ml/model.json`.
 3. **Fine-tuned DistilBERT** reads the same domain as a neural second opinion, running in process through Transformers.js (ONNX runtime).
-4. **A structured generation layer** handles extraction, the summary, and the self-audit in one pass, with a schema that forces a source quote on every event.
-5. **An agreement panel** compares the classical and neural models head to head. When they disagree, the note's domain is ambiguous and gets flagged for a human instead of one model being silently wrong.
+4. **A local note-coverage model** checks whether the note already contains timeline, severity, body location, triggers, meds tried, daily impact, and prior-care detail, then turns low-confidence slots into follow-up prompts.
+5. **A structured generation layer** handles extraction, the summary, and the self-audit in one pass, with a schema that forces a source quote on every event.
+6. **An agreement panel** compares the classical and neural models head to head. When they disagree, the note's domain is ambiguous and gets flagged for a human instead of one model being silently wrong.
 
 ## Transfer learning
 
@@ -62,6 +64,7 @@ The starting point is not a new dataset. The symptom-domain models build on publ
 - The evaluation focus is not only label accuracy. It explicitly measures unsupported claims, negation handling, temporal order, and red-flag routing because those are the failure modes that matter in patient text.
 - The app now exposes sentence-level evidence from the local TF-IDF model, so the user can see which note fragments pushed the domain decision.
 - The app uses the local TF-IDF model as a multi-system note detector, so mixed notes can stay mixed instead of being flattened into one label.
+- The app now uses a second local TF-IDF coverage detector to flag likely missing detail categories and suggest better follow-up questions before the visit.
 
 Prior work often stops at a label or a summary. Mira tries to make the route from raw note to structured brief inspectable.
 
@@ -95,13 +98,15 @@ The checked-in classical model is trained from the public `gretelai/symptom_to_d
 Current checked-in model:
 
 - Model type: TF-IDF multinomial logistic regression
-- Vocabulary size: 6,976 terms
+- Vocabulary size: 6,994 terms
 - Training rows: 5,993
 - Test rows: 332
 - Domain test accuracy: 97.9 percent
-- Priority test accuracy: 91.3 percent
+- Priority test accuracy: 92.2 percent
 
 For comparison, the fine-tuned DistilBERT reaches around 99.5 percent accuracy and 0.994 macro-F1 on the held-out split.
+
+There is also a second checked-in local artifact at `src/lib/ml/coverage-model.json`. It is a TF-IDF binary logistic stack trained on synthetic intake-completeness notes, and it powers the follow-up coverage panel on the Results page. Its held-out numbers are intentionally documented as synthetic and optimistic, because that task is easier than real symptom-domain routing.
 
 Retrain the classical model:
 

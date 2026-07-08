@@ -31,12 +31,27 @@ const labelsToDomain = {
   "varicose veins": "cardiovascular_or_neurologic"
 };
 
+function makeRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
 async function fetchRows(split) {
   const rows = [];
   for (let offset = 0; offset < 5000; offset += 100) {
     const url = `${datasetUrl}&split=${split}&offset=${offset}&length=100`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Dataset fetch failed: ${response.status}`);
+    let response = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      response = await fetch(url);
+      if (response.ok) break;
+      if (attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+      }
+    }
+    if (!response?.ok) throw new Error(`Dataset fetch failed: ${response?.status ?? "unknown"}`);
     const payload = await response.json();
     if (!payload.rows?.length) break;
     for (const item of payload.rows) {
@@ -113,19 +128,20 @@ const AMOUNTS = ["two", "three", "four", "a few", "several"];
 const N_NUMS = ["2", "3", "4", "5", "7", "10", "14"];
 const SEVS = ["3", "4", "5", "6", "7", "8"];
 
-function fill(template) {
+function fill(template, rng = Math.random) {
   return template
-    .replace(/\{drug\}/g, () => DRUGS[Math.floor(Math.random() * DRUGS.length)])
-    .replace(/\{amount\}/g, () => AMOUNTS[Math.floor(Math.random() * AMOUNTS.length)])
-    .replace(/\{n\}/g, () => N_NUMS[Math.floor(Math.random() * N_NUMS.length)])
-    .replace(/\{sev\}/g, () => SEVS[Math.floor(Math.random() * SEVS.length)]);
+    .replace(/\{drug\}/g, () => DRUGS[Math.floor(rng() * DRUGS.length)])
+    .replace(/\{amount\}/g, () => AMOUNTS[Math.floor(rng() * AMOUNTS.length)])
+    .replace(/\{n\}/g, () => N_NUMS[Math.floor(rng() * N_NUMS.length)])
+    .replace(/\{sev\}/g, () => SEVS[Math.floor(rng() * SEVS.length)]);
 }
 
-function synthesizeMeta(count) {
+function synthesizeMeta(count, seed = 1) {
+  const rng = makeRng(seed);
   const out = [];
   for (let i = 0; i < count; i += 1) {
     const template = INTAKE_META_TEMPLATES[i % INTAKE_META_TEMPLATES.length];
-    out.push({ input: fill(template), label: "no_clear_domain", rawLabel: "meta" });
+    out.push({ input: fill(template, rng), label: "no_clear_domain", rawLabel: "meta" });
   }
   return out;
 }
@@ -199,7 +215,8 @@ function synthesizeAnchors() {
   return out;
 }
 
-function synthesizeMultiSymptom(domainRows, count) {
+function synthesizeMultiSymptom(domainRows, count, seed = 1) {
+  const rng = makeRng(seed);
   const byLabel = {};
   for (const row of domainRows) {
     byLabel[row.label] ||= [];
@@ -211,9 +228,9 @@ function synthesizeMultiSymptom(domainRows, count) {
     const label = labels[i % labels.length];
     const bucket = byLabel[label];
     if (!bucket || bucket.length < 2) continue;
-    const a = bucket[Math.floor(Math.random() * bucket.length)];
-    const b = bucket[Math.floor(Math.random() * bucket.length)];
-    const meta = fill(INTAKE_META_TEMPLATES[Math.floor(Math.random() * INTAKE_META_TEMPLATES.length)]);
+    const a = bucket[Math.floor(rng() * bucket.length)];
+    const b = bucket[Math.floor(rng() * bucket.length)];
+    const meta = fill(INTAKE_META_TEMPLATES[Math.floor(rng() * INTAKE_META_TEMPLATES.length)], rng);
     const composed = `${a.input} ${b.input} ${meta}`;
     out.push({ input: composed, label, rawLabel: `${a.rawLabel}+${b.rawLabel}` });
   }
@@ -296,10 +313,11 @@ function softmax(scores) {
 }
 
 export function trainLR(rows, vocab, idf, labels, opts = {}) {
-  const { epochs = 40, lr = 0.5, l2 = 1e-4 } = opts;
+  const { epochs = 40, lr = 0.5, l2 = 1e-4, seed = 1 } = opts;
   const vocabSet = new Set(vocab);
   const labelIndex = Object.fromEntries(labels.map((l, i) => [l, i]));
   const numClasses = labels.length;
+  const rng = makeRng(seed);
 
   const X = rows.map((row) => tfidfVector(row.input, vocabSet, idf));
   const y = rows.map((row) => labelIndex[row.label]);
@@ -310,7 +328,7 @@ export function trainLR(rows, vocab, idf, labels, opts = {}) {
   for (let epoch = 0; epoch < epochs; epoch += 1) {
     const order = Array.from({ length: rows.length }, (_, i) => i);
     for (let i = order.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rng() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
 
@@ -455,16 +473,178 @@ function buildIntakeTestSet() {
   ];
   return cases.map((c) => ({ input: c.text, label: c.label, rawLabel: "intake_eval" }));
 }
+
+const COVERAGE_FIELDS = [
+  {
+    id: "timeline",
+    title: "Symptom timeline",
+    question: "When did it start, and has it been getting better, worse, or staying the same?",
+    templates: [
+      "This started {n} days ago.",
+      "The symptoms began about {n} weeks ago.",
+      "I first noticed it around {n} months ago.",
+      "It has been getting worse since last week.",
+      "It comes and goes through the day.",
+      "It has stayed about the same since it started."
+    ]
+  },
+  {
+    id: "severity",
+    title: "Severity",
+    question: "How bad is it on a scale of 0 to 10?",
+    templates: [
+      "The pain is about {sev} out of 10.",
+      "It feels mild but constant.",
+      "This is moderate most of the day.",
+      "The discomfort gets severe at night.",
+      "I would rate it around {sev}/10."
+    ]
+  },
+  {
+    id: "location",
+    title: "Body location",
+    question: "Where exactly do you feel it?",
+    templates: [
+      "I feel it mostly in my lower abdomen.",
+      "The pain is behind my eyes.",
+      "It is mainly in my chest.",
+      "The tightness is in the center of my chest.",
+      "I notice it in my knees and lower back.",
+      "The rash is on my arms and neck."
+    ]
+  },
+  {
+    id: "triggers",
+    title: "Triggers or pattern",
+    question: "Does anything make it better or worse?",
+    templates: [
+      "It gets worse after meals.",
+      "Stress seems to make it worse.",
+      "It flares after exercise.",
+      "Bright screens trigger it.",
+      "Rest helps a little.",
+      "It is worse in the morning."
+    ]
+  },
+  {
+    id: "meds_tried",
+    title: "Meds tried",
+    question: "What have you already tried, and did it help?",
+    templates: [
+      "I tried {drug} and it helped only a little.",
+      "I took {drug} with no relief.",
+      "I used a heating pad and rest.",
+      "I started my inhaler again.",
+      "I tried over the counter antacids."
+    ]
+  },
+  {
+    id: "daily_impact",
+    title: "Daily impact",
+    question: "How is this affecting daily life or sleep?",
+    templates: [
+      "It is making it hard to work.",
+      "This wakes me up at night.",
+      "I have been missing classes because of it.",
+      "It is harder to exercise than usual.",
+      "It is affecting my appetite and energy."
+    ]
+  },
+  {
+    id: "prior_care",
+    title: "Prior care",
+    question: "What did a clinician say last time, and what changed since then?",
+    templates: [
+      "My doctor changed the dose last month.",
+      "I saw urgent care last week for this.",
+      "My primary care doctor told me to monitor it.",
+      "I have a follow-up visit next week.",
+      "This is similar to what happened before."
+    ]
+  }
+];
+
+const COVERAGE_SYMPTOM_BASES = [
+  "I have had headaches and dizziness lately.",
+  "There has been cramping and nausea for the last few days.",
+  "I keep getting chest tightness and feel winded.",
+  "My skin has been itchy with a rash.",
+  "I have been very tired and foggy lately.",
+  "There is knee pain and morning stiffness.",
+  "I keep coughing and feel congested.",
+  "I have burning when I pee and lower belly pain.",
+  "My stomach burns after meals and I burp a lot.",
+  "I feel thirsty all the time and worn out."
+];
+
+function pick(rng, items) {
+  return items[Math.floor(rng() * items.length)];
+}
+
+function buildCoverageExamples(count, seed) {
+  const rng = makeRng(seed);
+  const rows = [];
+  for (let i = 0; i < count; i += 1) {
+    const fieldState = {};
+    const parts = [pick(rng, COVERAGE_SYMPTOM_BASES)];
+    if (rng() > 0.55) parts.push(pick(rng, COVERAGE_SYMPTOM_BASES));
+    for (const field of COVERAGE_FIELDS) {
+      const present = rng() > 0.45;
+      fieldState[field.id] = present;
+      if (present) parts.push(fill(pick(rng, field.templates)));
+    }
+    if (rng() > 0.72) parts.push(fill(pick(rng, INTAKE_META_TEMPLATES)));
+    rows.push({
+      input: parts.join(" "),
+      fieldState
+    });
+  }
+  return rows;
+}
+
+export function buildCoverageDatasets() {
+  const trainBase = buildCoverageExamples(2200, 401);
+  const testBase = buildCoverageExamples(420, 911);
+  const { vocab, idf } = buildVocab(trainBase, 2);
+  const fieldIds = COVERAGE_FIELDS.map((field) => field.id);
+  const trainRows = Object.fromEntries(
+    fieldIds.map((fieldId) => [
+      fieldId,
+      trainBase.map((row) => ({
+        input: row.input,
+        label: row.fieldState[fieldId] ? "present" : "absent"
+      }))
+    ])
+  );
+  const testRows = Object.fromEntries(
+    fieldIds.map((fieldId) => [
+      fieldId,
+      testBase.map((row) => ({
+        input: row.input,
+        label: row.fieldState[fieldId] ? "present" : "absent"
+      }))
+    ])
+  );
+
+  return {
+    trainRows,
+    testRows,
+    vocab,
+    idf,
+    labels: ["absent", "present"],
+    fields: COVERAGE_FIELDS
+  };
+}
 export async function buildDatasets() {
   console.error("fetching dataset...");
   const trainRowsRaw = await fetchRows("train");
   const testRowsRaw = await fetchRows("test");
   console.error(`train=${trainRowsRaw.length}  test=${testRowsRaw.length}`);
 
-  const META_TRAIN = synthesizeMeta(220);
-  const META_TEST = synthesizeMeta(60);
-  const MULTI_TRAIN = synthesizeMultiSymptom(trainRowsRaw, 300);
-  const MULTI_TEST = synthesizeMultiSymptom(testRowsRaw, 60);
+  const META_TRAIN = synthesizeMeta(220, 101);
+  const META_TEST = synthesizeMeta(60, 202);
+  const MULTI_TRAIN = synthesizeMultiSymptom(trainRowsRaw, 300, 303);
+  const MULTI_TEST = synthesizeMultiSymptom(testRowsRaw, 60, 404);
   const ANCHORS = synthesizeAnchors();
   const domainTrain = expandRows([
     ...trainRowsRaw,
@@ -513,6 +693,14 @@ function serialiseModel(m, metrics) {
   };
 }
 
+function serialiseCoverageModel(field, model, metrics) {
+  return {
+    title: field.title,
+    question: field.question,
+    ...serialiseModel(model, metrics)
+  };
+}
+
 async function main() {
   const {
     domainTrain,
@@ -525,12 +713,14 @@ async function main() {
     priorityTest,
     priorityLabels
   } = await buildDatasets();
+  const coverageData = buildCoverageDatasets();
 
   console.error("training domain classifier...");
   const domainModel = trainLR(domainTrain, vocab, idf, domainLabels, {
     epochs: 35,
     lr: 0.6,
-    l2: 5e-5
+    l2: 5e-5,
+    seed: 11
   });
 
   const vocabSet = new Set(vocab);
@@ -548,7 +738,8 @@ async function main() {
   const priorityModel = trainLR(priorityTrain, vocab, idf, priorityLabels, {
     epochs: 30,
     lr: 0.5,
-    l2: 5e-5
+    l2: 5e-5,
+    seed: 21
   });
   const priorityTrainMetrics = evaluate(priorityModel, priorityTrain, vocabSet, idf);
   const priorityTestMetrics = evaluate(priorityModel, priorityTest, vocabSet, idf);
@@ -557,6 +748,45 @@ async function main() {
       priorityTestMetrics.accuracy * 100
     ).toFixed(1)}%`
   );
+
+  const coverageVocabSet = new Set(coverageData.vocab);
+  const coverageModels = {};
+  for (const field of coverageData.fields) {
+    console.error(`training coverage detector for ${field.id}...`);
+    const model = trainLR(
+      coverageData.trainRows[field.id],
+      coverageData.vocab,
+      coverageData.idf,
+      coverageData.labels,
+      {
+        epochs: 22,
+        lr: 0.45,
+        l2: 5e-5,
+        seed: 100 + coverageData.fields.findIndex((item) => item.id === field.id)
+      }
+    );
+    const trainMetrics = evaluate(
+      model,
+      coverageData.trainRows[field.id],
+      coverageVocabSet,
+      coverageData.idf
+    );
+    const testMetrics = evaluate(
+      model,
+      coverageData.testRows[field.id],
+      coverageVocabSet,
+      coverageData.idf
+    );
+    coverageModels[field.id] = serialiseCoverageModel(field, model, {
+      train: trainMetrics,
+      test: testMetrics
+    });
+    console.error(
+      `coverage ${field.id} train=${(trainMetrics.accuracy * 100).toFixed(1)}%  test=${(
+        testMetrics.accuracy * 100
+      ).toFixed(1)}%`
+    );
+  }
 
   const artifact = {
     name: "flarewise-tfidf-logreg",
@@ -591,6 +821,21 @@ async function main() {
   await fs.writeFile(outputPath, JSON.stringify(artifact));
   const stat = await fs.stat(outputPath);
 
+  const coverageArtifact = {
+    name: "flarewise-coverage-detector",
+    modelType: "tfidf_binary_logistic_regression",
+    sourceDataset: "synthetic intake completeness notes generated in scripts/train-local-nlp.mjs",
+    sourceUrl: "local synthetic generation",
+    trainedAt: new Date().toISOString(),
+    vocabulary: coverageData.vocab,
+    idf: coverageData.idf,
+    models: coverageModels
+  };
+
+  const coverageOutputPath = path.join(process.cwd(), "src/lib/ml/coverage-model.json");
+  await fs.writeFile(coverageOutputPath, JSON.stringify(coverageArtifact));
+  const coverageStat = await fs.stat(coverageOutputPath);
+
   console.log(
     JSON.stringify(
       {
@@ -603,7 +848,14 @@ async function main() {
         domainIntakeAcc: domainIntakeMetrics.accuracy,
         priorityTestAcc: priorityTestMetrics.accuracy,
         domainPerLabelIntake: domainIntakeMetrics.byLabel,
-        modelJsonKB: Math.round(stat.size / 1024)
+        modelJsonKB: Math.round(stat.size / 1024),
+        coverageModelJsonKB: Math.round(coverageStat.size / 1024),
+        coverageFields: Object.fromEntries(
+          coverageData.fields.map((field) => [
+            field.id,
+            coverageModels[field.id].metrics.test.accuracy
+          ])
+        )
       },
       null,
       2

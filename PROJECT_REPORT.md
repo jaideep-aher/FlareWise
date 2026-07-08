@@ -26,6 +26,10 @@ The main local baseline is a TF-IDF multinomial logistic regression classifier w
 
 The neural second opinion is a fine-tuned DistilBERT model run locally through Transformers.js and ONNX. The fine-tuning notebook is `notebooks/finetune_distilbert.ipynb`, and runtime inference is in `src/lib/transformerModel.ts`.
 
+### Additional custom local feature model
+
+The repo now includes a second local TF-IDF logistic model for note completeness. It predicts whether a note already includes timeline, severity, location, triggers, meds tried, daily impact, and prior-care context, then converts low-confidence slots into follow-up prompts. The artifact lives at `src/lib/ml/coverage-model.json`, runtime inference is in `src/lib/coverageModel.ts`, and the feature is shown in `src/components/ResultsPage.tsx`.
+
 ## Transfer learning
 
 Transfer learning appears in two places:
@@ -45,6 +49,7 @@ What Mira adds is not a brand-new foundation model or a brand-new dataset. The n
 - the evaluation is centered on negation, unsupported claims, temporal order, and urgency routing rather than label accuracy alone
 - the app exposes sentence-level evidence from the local TF-IDF model so the domain read is inspectable
 - the app uses the local TF-IDF model to detect when one patient note spans multiple symptom domains
+- the app uses a second local coverage model to flag likely missing detail categories and generate better next-question prompts
 
 That combination is the novelty claim of this project.
 
@@ -67,6 +72,10 @@ Accuracy rises from 93.8% at 10% of the training data to 96.7% at 25%, then to 9
 ### Takeaway
 
 The biggest gains come early. After the model sees enough examples, more data still helps but the returns shrink. That suggests the next improvements are more likely to come from better handling ambiguous multi-system notes than from simply adding more rows.
+
+## Coverage-model note
+
+The note-coverage detector is evaluated on a synthetic held-out completeness set rather than on the symptom-domain corpus. That makes its reported accuracy optimistic. I kept it anyway because it enables a real app feature and is clearly documented as a synthetic support model rather than as the main course benchmark.
 
 ## Error analysis
 
