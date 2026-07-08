@@ -44,6 +44,7 @@ What Mira adds is not a brand-new foundation model or a brand-new dataset. The n
 - the product treats disagreement as a visible ambiguity signal
 - the evaluation is centered on negation, unsupported claims, temporal order, and urgency routing rather than label accuracy alone
 - the app exposes sentence-level evidence from the local TF-IDF model so the domain read is inspectable
+- the app uses the local TF-IDF model to detect when one patient note spans multiple symptom domains
 
 That combination is the novelty claim of this project.
 
@@ -88,6 +89,7 @@ A note with itchy skin, lip puffiness, watery eyes, and headaches was predicted 
 - I kept the fine-tuned transformer as a second opinion rather than relying on the classical model alone.
 - I added the agreement panel so a model split is surfaced to the user.
 - I added a sentence-level local-model evidence panel so the user can see which fragments drove the classical model.
+- I added a multi-system note detector so the local model can show when a note is split across domains instead of hiding that ambiguity behind one top label.
 - I kept the summary layer cautious and separated from the local classifier, so the domain estimate does not silently become a diagnosis claim.
 
 ## Live system

@@ -61,6 +61,7 @@ This file maps the likely course rubric items to exact repo evidence so a grader
 ## Novel NLP feature beyond the basic classifier
 
 - Sentence-level local-model evidence panel: `src/lib/localModel.ts`, `src/components/ResultsPage.tsx`
+- Multi-system note detector from the local TF-IDF model: `src/lib/localModel.ts`, `src/components/ResultsPage.tsx`
 - Agreement panel between classical and neural models: `src/lib/agreement.ts`, `src/components/ResultsPage.tsx`
 
 ## Safety and evaluation framing

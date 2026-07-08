@@ -93,6 +93,39 @@ function matchedTerms(sentence: string): number {
   return featurize(sentence).filter((gram) => VOCAB_SET.has(gram)).length;
 }
 
+function buildDomainMix(
+  sentences: string[]
+): Array<{
+  domain: string;
+  share: number;
+  sentenceCount: number;
+}> {
+  const totals: Record<string, { score: number; sentenceCount: number }> = {};
+
+  for (const sentence of sentences) {
+    if (tokenize(sentence).length < 2) continue;
+    const ranking = predictSentence(ARTIFACT.models.domain, sentence);
+    const top = ranking[0];
+    if (!top || top.label === "no_clear_domain" || top.confidence < 0.45) continue;
+    if (!totals[top.label]) {
+      totals[top.label] = { score: 0, sentenceCount: 0 };
+    }
+    totals[top.label].score += top.confidence;
+    totals[top.label].sentenceCount += 1;
+  }
+
+  const totalScore = Object.values(totals).reduce((sum, item) => sum + item.score, 0);
+  if (!totalScore) return [];
+
+  return Object.entries(totals)
+    .map(([domain, item]) => ({
+      domain: readableLabel(domain),
+      share: item.score / totalScore,
+      sentenceCount: item.sentenceCount
+    }))
+    .sort((a, b) => b.share - a.share);
+}
+
 function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
@@ -187,6 +220,11 @@ export function classifyWithLocalModel(text: string): LocalModelResult {
   const priorityDecision = decide(priority.ranking, sufficient, priority.signalSentences, null);
   const ambiguityGap =
     domain.ranking.length >= 2 ? domain.ranking[0].confidence - domain.ranking[1].confidence : 1;
+  const domainMix = buildDomainMix(sentences);
+  const mixedDomainSignal =
+    domainMix.length >= 2 &&
+    domainMix[0].share < 0.8 &&
+    (domainMix[1].share >= 0.2 || domainMix[1].sentenceCount >= 2);
   const reportedAccuracy =
     ARTIFACT.models.domain.metrics.intake?.accuracy ??
     ARTIFACT.models.domain.metrics.test.accuracy;
@@ -239,6 +277,8 @@ export function classifyWithLocalModel(text: string): LocalModelResult {
     signalSentences: domain.signalSentences,
     ambiguityGap,
     sentenceEvidence,
+    domainMix,
+    mixedDomainSignal,
     testAccuracy: reportedAccuracy,
     priorityTestAccuracy: ARTIFACT.models.priority.metrics.test.accuracy,
     trainingRows: ARTIFACT.models.domain.metrics.train.total,
