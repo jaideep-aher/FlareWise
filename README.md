@@ -2,7 +2,15 @@
 
 Mira is a pre-visit health intake companion. A patient answers a short intake, and Mira turns the messy free text into a timeline and a doctor-ready brief, then checks its own work before showing anything. I built it as an NLP course project, so the focus is less on a polished product and more on getting the language handling right and being honest about where it breaks.
 
+This project was developed specifically for this course and was not reused from prior coursework, research, or employment.
+
 Live demo: https://medical.aher.dev
+
+Submission guide:
+
+- Rubric map: `RUBRIC.md`
+- Short project report: `PROJECT_REPORT.md`
+- Evaluation artifacts: `data/outputs/EVALUATION.md`
 
 ## The problem I cared about
 
@@ -42,6 +50,18 @@ I use two pre-trained models in two different ways.
 - **Structured generation, adapted by prompting.** I do not retrain it. I steer it with a schema that requires a source quote for every extracted event, so the summary stays anchored to the note.
 
 The from-scratch TF-IDF model exists so the transformer has an honest classical opponent rather than a strawman.
+
+## Related work and novelty
+
+The starting point is not a new dataset. The symptom-domain models build on public symptom text corpora, and the transformer starts from a standard DistilBERT base model. What is new here is the product framing and the evaluation target:
+
+- The system is built around pre-visit chronic-illness intake, not generic diagnosis prediction.
+- Every extracted event must carry a source quote copied from the note, which makes the brief auditable instead of free-floating.
+- The classical model and the fine-tuned transformer are compared live inside the product, so disagreement becomes a visible ambiguity signal instead of a hidden failure.
+- The evaluation focus is not only label accuracy. It explicitly measures unsupported claims, negation handling, temporal order, and red-flag routing because those are the failure modes that matter in patient text.
+- The app now exposes sentence-level evidence from the local TF-IDF model, so the user can see which note fragments pushed the domain decision.
+
+Prior work often stops at a label or a summary. Mira tries to make the route from raw note to structured brief inspectable.
 
 ## Local setup
 
@@ -96,6 +116,8 @@ I evaluate with two complementary lenses, because a model can pick the right sym
 
 Evaluation also drove the fixes. Negation-heavy notes were misread, so I added negated-symptom events and a negation-error count. Causation was implied too freely, so I forced cautious phrasing. Urgency could not safely depend on generated text, so I added the rule-based gate. To stay honest: the classifier numbers are real held-out results, while the stress-test metrics are estimated today, and the next step is a human-labelled gold set.
 
+The official focused experiment for the course is the training-set-size sensitivity study in `data/outputs/EVALUATION.md`. The question was simple: how much value comes from more training data for the classical model? The result was that the biggest jump happens early, from 10% to 25% of the training set, while gains flatten after 50%. That matters because it shows the current bottleneck is no longer only data volume. Class overlap and ambiguity matter more than brute-force scale once the model has enough examples.
+
 ## Pages
 
 - `Home`: project entry point
@@ -130,6 +152,8 @@ GEMINI_MODEL=gemini-2.5-flash
 ```
 
 Next.js runs in standalone output mode. The transformer runtime ships native ONNX binaries that are copied into the standalone build explicitly (see `next.config.ts`), since the trace does not pick them up on its own. One build gotcha worth knowing: `onnxruntime-node` downloads its runtime during `npm ci` and occasionally fails with `ECONNRESET`. A redeploy usually clears it.
+
+For submission, I plan to keep the deployment live for at least one week after submission. The app has been live since June 2026 and the current deployment config is checked into the repo.
 
 ## Scope
 

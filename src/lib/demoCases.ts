@@ -21,7 +21,8 @@ function localModel(
   confidence: number,
   priority: string,
   priorityConfidence: number,
-  alternatives: Array<{ domain: string; confidence: number }>
+  alternatives: Array<{ domain: string; confidence: number }>,
+  extra?: Pick<LocalModelResult, "signalSentences" | "ambiguityGap" | "sentenceEvidence">
 ): LocalModelResult {
   return {
     modelName: "Local intake classifier",
@@ -47,7 +48,8 @@ function localModel(
       totalTokens: 64,
       inVocabTokens: 55,
       sufficient: true
-    }
+    },
+    ...extra
   };
 }
 
@@ -267,11 +269,41 @@ const migraineCase: SampleCase = {
     ],
     transferLearningNote:
       "Structured extraction and self-audit shape the note into a cautious intake brief.",
-    localModel: localModel("cardiovascular_or_neurologic", 0.93, "priority_review", 0.71, [
-      { domain: "cardiovascular_or_neurologic", confidence: 0.93 },
-      { domain: "metabolic_or_systemic", confidence: 0.05 },
-      { domain: "no_clear_domain", confidence: 0.02 }
-    ])
+    localModel: localModel(
+      "cardiovascular_or_neurologic",
+      0.93,
+      "priority_review",
+      0.71,
+      [
+        { domain: "cardiovascular_or_neurologic", confidence: 0.93 },
+        { domain: "metabolic_or_systemic", confidence: 0.05 },
+        { domain: "no_clear_domain", confidence: 0.02 }
+      ],
+      {
+        signalSentences: 5,
+        ambiguityGap: 0.41,
+        sentenceEvidence: [
+          {
+            sentence: "Persistent headaches and dizziness for about three weeks, especially later in the day.",
+            topDomain: "Cardiovascular Or Neurologic",
+            confidence: 0.93,
+            matchedTerms: 8
+          },
+          {
+            sentence: "Some nausea and light sensitivity, but no fever, vomiting, weakness, or trouble speaking.",
+            topDomain: "Cardiovascular Or Neurologic",
+            confidence: 0.88,
+            matchedTerms: 10
+          },
+          {
+            sentence: "Worse after screens and poor sleep, a little better after rest in a dark room.",
+            topDomain: "Cardiovascular Or Neurologic",
+            confidence: 0.77,
+            matchedTerms: 6
+          }
+        ]
+      }
+    )
   },
   journey: journey({
     clinicianTakeaways: "Clinician thought the pattern sounded most consistent with migraine without current emergency signs.",
@@ -487,11 +519,35 @@ const giCase: SampleCase = {
     ],
     transferLearningNote:
       "Structured extraction and self-audit shape the note into a cautious intake brief.",
-    localModel: localModel("gastrointestinal_or_urinary", 0.91, "routine_tracking", 0.66, [
-      { domain: "gastrointestinal_or_urinary", confidence: 0.91 },
-      { domain: "metabolic_or_systemic", confidence: 0.06 },
-      { domain: "no_clear_domain", confidence: 0.03 }
-    ])
+    localModel: localModel(
+      "gastrointestinal_or_urinary",
+      0.91,
+      "routine_tracking",
+      0.66,
+      [
+        { domain: "gastrointestinal_or_urinary", confidence: 0.91 },
+        { domain: "metabolic_or_systemic", confidence: 0.06 },
+        { domain: "no_clear_domain", confidence: 0.03 }
+      ],
+      {
+        signalSentences: 4,
+        ambiguityGap: 0.34,
+        sentenceEvidence: [
+          {
+            sentence: "Cramping and loose stools for the last nine days, especially after meals.",
+            topDomain: "Gastrointestinal Or Urinary",
+            confidence: 0.91,
+            matchedTerms: 8
+          },
+          {
+            sentence: "Comes in waves and is worse after greasy food.",
+            topDomain: "Gastrointestinal Or Urinary",
+            confidence: 0.82,
+            matchedTerms: 5
+          }
+        ]
+      }
+    )
   },
   journey: journey({
     clinicianTakeaways: "Likely medication or diet-related flare, without current bleeding or fever.",
@@ -664,11 +720,35 @@ const fatigueCase: SampleCase = {
     ],
     transferLearningNote:
       "Structured extraction and self-audit shape the note into a cautious intake brief.",
-    localModel: localModel("metabolic_or_systemic", 0.62, "routine_tracking", 0.69, [
-      { domain: "metabolic_or_systemic", confidence: 0.62 },
-      { domain: "no_clear_domain", confidence: 0.24 },
-      { domain: "cardiovascular_or_neurologic", confidence: 0.14 }
-    ])
+    localModel: localModel(
+      "metabolic_or_systemic",
+      0.62,
+      "routine_tracking",
+      0.69,
+      [
+        { domain: "metabolic_or_systemic", confidence: 0.62 },
+        { domain: "no_clear_domain", confidence: 0.24 },
+        { domain: "cardiovascular_or_neurologic", confidence: 0.14 }
+      ],
+      {
+        signalSentences: 4,
+        ambiguityGap: 0.1,
+        sentenceEvidence: [
+          {
+            sentence: "I have felt wiped out for six weeks and my brain feels slow by afternoon.",
+            topDomain: "Metabolic Or Systemic",
+            confidence: 0.62,
+            matchedTerms: 6
+          },
+          {
+            sentence: "Some headaches and feeling cold, no fever and no chest pain.",
+            topDomain: "Cardiovascular Or Neurologic",
+            confidence: 0.41,
+            matchedTerms: 5
+          }
+        ]
+      }
+    )
   },
   journey: journey({
     clinicianTakeaways: "Clinician wants sleep, menstrual history, and labs reviewed before assuming stress alone.",
@@ -828,10 +908,34 @@ const chestCase: SampleCase = {
     ],
     transferLearningNote:
       "Structured extraction and self-audit shape the note into a cautious intake brief.",
-    localModel: localModel("cardiovascular_or_neurologic", 0.98, "priority_review", 0.94, [
-      { domain: "cardiovascular_or_neurologic", confidence: 0.98 },
-      { domain: "respiratory_or_immune", confidence: 0.02 }
-    ])
+    localModel: localModel(
+      "cardiovascular_or_neurologic",
+      0.98,
+      "priority_review",
+      0.94,
+      [
+        { domain: "cardiovascular_or_neurologic", confidence: 0.98 },
+        { domain: "respiratory_or_immune", confidence: 0.02 }
+      ],
+      {
+        signalSentences: 4,
+        ambiguityGap: 0.74,
+        sentenceEvidence: [
+          {
+            sentence: "Chest tightness and shortness of breath when I climb stairs since this morning.",
+            topDomain: "Cardiovascular Or Neurologic",
+            confidence: 0.98,
+            matchedTerms: 9
+          },
+          {
+            sentence: "Comes on with exertion and settles after sitting down.",
+            topDomain: "Cardiovascular Or Neurologic",
+            confidence: 0.86,
+            matchedTerms: 4
+          }
+        ]
+      }
+    )
   },
   journey: journey({
     clinicianTakeaways: "This case should route to urgent care first, not routine follow-up capture.",
@@ -995,11 +1099,35 @@ const medicationCase: SampleCase = {
     ],
     transferLearningNote:
       "Structured extraction and self-audit shape the note into a cautious intake brief.",
-    localModel: localModel("skin_or_medication_reaction", 0.67, "routine_tracking", 0.72, [
-      { domain: "skin_or_medication_reaction", confidence: 0.67 },
-      { domain: "no_clear_domain", confidence: 0.21 },
-      { domain: "metabolic_or_systemic", confidence: 0.12 }
-    ])
+    localModel: localModel(
+      "skin_or_medication_reaction",
+      0.67,
+      "routine_tracking",
+      0.72,
+      [
+        { domain: "skin_or_medication_reaction", confidence: 0.67 },
+        { domain: "no_clear_domain", confidence: 0.21 },
+        { domain: "metabolic_or_systemic", confidence: 0.12 }
+      ],
+      {
+        signalSentences: 4,
+        ambiguityGap: 0.16,
+        sentenceEvidence: [
+          {
+            sentence: "Since my dose increase last week I feel more nauseated and dizzy in the mornings.",
+            topDomain: "Skin Or Medication Reaction",
+            confidence: 0.67,
+            matchedTerms: 7
+          },
+          {
+            sentence: "Worst within an hour of taking the pill and eases by midday.",
+            topDomain: "Skin Or Medication Reaction",
+            confidence: 0.59,
+            matchedTerms: 4
+          }
+        ]
+      }
+    )
   },
   journey: journey({
     clinicianTakeaways: "Prescriber wants the prior dose, exact timing, and whether dizziness affects standing or driving.",

@@ -89,6 +89,10 @@ function predictSentence(head: LRHead, sentence: string): Prediction[] {
     .sort((a, b) => b.confidence - a.confidence);
 }
 
+function matchedTerms(sentence: string): number {
+  return featurize(sentence).filter((gram) => VOCAB_SET.has(gram)).length;
+}
+
 function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
@@ -181,9 +185,37 @@ export function classifyWithLocalModel(text: string): LocalModelResult {
     "no_clear_domain"
   );
   const priorityDecision = decide(priority.ranking, sufficient, priority.signalSentences, null);
+  const ambiguityGap =
+    domain.ranking.length >= 2 ? domain.ranking[0].confidence - domain.ranking[1].confidence : 1;
   const reportedAccuracy =
     ARTIFACT.models.domain.metrics.intake?.accuracy ??
     ARTIFACT.models.domain.metrics.test.accuracy;
+  const sentenceEvidence = sufficient
+    ? sentences
+        .map((sentence) => {
+          const ranking = predictSentence(ARTIFACT.models.domain, sentence);
+          const top = ranking[0];
+          if (!top) return null;
+          return {
+            sentence,
+            topDomain: readableLabel(top.label),
+            confidence: top.confidence,
+            matchedTerms: matchedTerms(sentence)
+          };
+        })
+        .filter(
+          (
+            item
+          ): item is {
+            sentence: string;
+            topDomain: string;
+            confidence: number;
+            matchedTerms: number;
+          } => !!item && item.matchedTerms > 0
+        )
+        .sort((a, b) => b.confidence - a.confidence)
+        .slice(0, 5)
+    : [];
 
   return {
     modelName: ARTIFACT.name,
@@ -204,6 +236,9 @@ export function classifyWithLocalModel(text: string): LocalModelResult {
       confidence: prediction.confidence
     })),
     coverage: { ...coverage, sufficient },
+    signalSentences: domain.signalSentences,
+    ambiguityGap,
+    sentenceEvidence,
     testAccuracy: reportedAccuracy,
     priorityTestAccuracy: ARTIFACT.models.priority.metrics.test.accuracy,
     trainingRows: ARTIFACT.models.domain.metrics.train.total,

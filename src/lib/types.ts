@@ -134,6 +134,14 @@ export type LocalModelResult = {
     inVocabTokens: number;
     sufficient: boolean;
   };
+  signalSentences?: number;
+  ambiguityGap?: number;
+  sentenceEvidence?: Array<{
+    sentence: string;
+    topDomain: string;
+    confidence: number;
+    matchedTerms: number;
+  }>;
 };
 
 export type Demographics = {

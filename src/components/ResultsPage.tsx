@@ -359,6 +359,8 @@ export function ResultsPage() {
         />
       ) : null}
 
+      {localModel ? <LocalEvidenceCard localModel={localModel} /> : null}
+
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
         <ResultLink href="/timeline" icon={<FileText size={19} />} title="Timeline" body="See extracted events, timing, source quotes, and confidence labels." />
         <ResultLink href="/reliability" icon={<ShieldCheck size={19} />} title="Reliability" body="Inspect unsupported claims, missing details, and warning rules." />
@@ -554,6 +556,62 @@ function ModelEstimateCard({
           </span>
         ) : null}
       </div>
+    </section>
+  );
+}
+
+function LocalEvidenceCard({ localModel }: { localModel: LocalModelResult }) {
+  const evidence = localModel.sentenceEvidence ?? [];
+  const ambiguityGap = localModel.ambiguityGap ?? 0;
+  const ambiguityLabel =
+    ambiguityGap < 0.12 ? "High ambiguity" : ambiguityGap < 0.22 ? "Moderate ambiguity" : "Low ambiguity";
+
+  return (
+    <section className="mt-5 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+        <div>
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
+            <Cpu size={16} />
+            Local model evidence
+          </div>
+          <p className="mt-1 text-xs text-[var(--ink-soft)]">
+            This is the extra feature from the in-repo TF-IDF model: which note fragments pushed the classifier toward its domain read.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="rounded-full bg-[var(--muted)] px-3 py-1 font-medium text-[var(--foreground)]">
+            Signal sentences: {localModel.signalSentences ?? 0}
+          </span>
+          <span className={`rounded-full px-3 py-1 font-medium ${ambiguityGap < 0.12 ? "bg-amber-50 text-amber-900" : ambiguityGap < 0.22 ? "bg-sky-50 text-sky-900" : "bg-emerald-50 text-emerald-900"}`}>
+            {ambiguityLabel}
+          </span>
+        </div>
+      </div>
+
+      {evidence.length ? (
+        <div className="mt-4 grid gap-3">
+          {evidence.map((item, index) => (
+            <div key={`${item.sentence}-${index}`} className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-white px-2.5 py-1 font-semibold text-[var(--accent-strong)]">
+                  {item.topDomain}
+                </span>
+                <span className="rounded-full bg-white px-2.5 py-1 font-medium text-[var(--foreground)]">
+                  {Math.round(item.confidence * 100)}% confidence
+                </span>
+                <span className="rounded-full bg-white px-2.5 py-1 font-medium text-[var(--ink-soft)]">
+                  {item.matchedTerms} matched grams
+                </span>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-[var(--foreground)]">{item.sentence}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4 text-sm leading-6 text-[var(--ink-soft)]">
+          Generate a live brief from typed notes to see sentence-level evidence from the local model.
+        </div>
+      )}
     </section>
   );
 }
