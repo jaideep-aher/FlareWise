@@ -31,7 +31,7 @@ Mira runs five layers, classical through neural, and the rule is that the safety
 1. **Triage rules** drive the urgency score. These are deterministic and negation-aware, so urgency never depends on generated text.
 2. **TF-IDF + multinomial logistic regression**, written from scratch in JavaScript, reads the symptom domain. Bundled in `src/lib/ml/model.json`.
 3. **Fine-tuned DistilBERT** reads the same domain as a neural second opinion, running in process through Transformers.js (ONNX runtime).
-4. **A pre-trained language model (Gemini)** handles extraction, the summary, and the self-audit in one pass, with a schema that forces a source quote on every event.
+4. **A structured generation layer** handles extraction, the summary, and the self-audit in one pass, with a schema that forces a source quote on every event.
 5. **An agreement panel** compares the classical and neural models head to head. When they disagree, the note's domain is ambiguous and gets flagged for a human instead of one model being silently wrong.
 
 ## Transfer learning
@@ -39,7 +39,7 @@ Mira runs five layers, classical through neural, and the rule is that the safety
 I use two pre-trained models in two different ways.
 
 - **DistilBERT, fine-tuned.** I take the general base model and train the weights on the symptom corpus with class weighting and early stopping, then run it locally. The training notebook is `notebooks/finetune_distilbert.ipynb`. The fine-tuned model is published on the Hugging Face Hub as [`jaydeep123423/mira-symptom-domain`](https://huggingface.co/jaydeep123423/mira-symptom-domain) (around 64MB quantized ONNX, public, no token needed at runtime) and is loaded in `src/lib/transformerModel.ts`.
-- **Gemini, adapted by prompting.** I do not retrain it. I steer it with a schema that requires a source quote for every extracted event, so the summary stays anchored to the note.
+- **Structured generation, adapted by prompting.** I do not retrain it. I steer it with a schema that requires a source quote for every extracted event, so the summary stays anchored to the note.
 
 The from-scratch TF-IDF model exists so the transformer has an honest classical opponent rather than a strawman.
 
@@ -92,7 +92,7 @@ npm run train:local-nlp
 I evaluate with two complementary lenses, because a model can pick the right symptom area and still invent a detail.
 
 - **Lens A, did it pick the right label:** accuracy, macro-F1, per-class recall, and the live agreement check between the two domain models.
-- **Lens B, is the summary faithful:** hallucination rate, negation accuracy, and temporal accuracy, across seven stress categories.
+- **Lens B, is the summary faithful:** unsupported-claim rate, negation accuracy, and temporal accuracy, across seven stress categories.
 
 Evaluation also drove the fixes. Negation-heavy notes were misread, so I added negated-symptom events and a negation-error count. Causation was implied too freely, so I forced cautious phrasing. Urgency could not safely depend on generated text, so I added the rule-based gate. To stay honest: the classifier numbers are real held-out results, while the stress-test metrics are estimated today, and the next step is a human-labelled gold set.
 

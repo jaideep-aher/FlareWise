@@ -13,9 +13,9 @@ export function ReliabilityPage() {
         <div>
           <h1 className="text-2xl font-semibold">Self-audit report</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--ink-soft)]">
-            The same language model that wrote the brief re-reads the original notes and grades its own output
+            The same summary pipeline that wrote the brief re-reads the original notes and grades its own output
             for unsupported claims, missed details, negation errors, and timing errors. It tends to
-            be lenient on itself - read the listed issues, not just the score.
+            be lenient on itself, so read the listed issues and not just the score.
           </p>
         </div>
         <Link href="/results" className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white">

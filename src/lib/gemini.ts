@@ -114,7 +114,7 @@ ${notes}`;
     reliability,
     safetyFlags,
     transferLearningNote:
-      "This uses a pre trained language model adapted through structured prompts, schema constrained extraction, and a built-in reliability self-audit for chronic illness note understanding."
+      "This uses a structured text-generation system adapted through prompts, schema constrained extraction, and a built-in reliability self-audit for chronic illness note understanding."
   } satisfies AnalysisResult;
 }
 

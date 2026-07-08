@@ -36,9 +36,9 @@ export function StressTestsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Self-evaluation demo</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--ink-soft)]">
-            Gemini invents its own synthetic notes (clean / typo / vague / negated / contradictory /
-            urgent / long) and grades itself on each. This is a sanity-check demo, NOT an
-            independent benchmark - real evaluation needs held-out labelled data.
+            The evaluation runner creates synthetic notes (clean / typo / vague / negated / contradictory /
+            urgent / long) and grades each pass. This is a sanity-check demo, not an
+            independent benchmark. Real evaluation needs held-out labelled data.
           </p>
         </div>
         <button
@@ -64,7 +64,7 @@ export function StressTestsPage() {
             <tr>
               <th className="px-4 py-3">Test Type</th>
               <th className="px-4 py-3">Extraction F1</th>
-              <th className="px-4 py-3">Hallucination Rate</th>
+              <th className="px-4 py-3">Unsupported-Claim Rate</th>
               <th className="px-4 py-3">Negation Accuracy</th>
               <th className="px-4 py-3">Temporal Accuracy</th>
               <th className="px-4 py-3">Note</th>

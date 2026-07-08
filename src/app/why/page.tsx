@@ -53,7 +53,7 @@ const today = [
   },
   {
     title: "Data a clinician can trust",
-    body: "Two trained models cross-check the symptom area and the LLM audits its own output, so the brief flags what is uncertain instead of hiding it.",
+    body: "Two trained models cross-check the symptom area and the summary pipeline audits its own output, so the brief flags what is uncertain instead of hiding it.",
     icon: ShieldCheck
   }
 ];
@@ -81,7 +81,6 @@ export default function Why() {
   return (
     <AppFrame>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Hero */}
         <section className="max-w-3xl">
           <p className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)] shadow-sm">
             <HeartPulse size={14} />
@@ -113,7 +112,6 @@ export default function Why() {
           </div>
         </section>
 
-        {/* The wait, patient side */}
         <section className="mt-12 grid gap-5 lg:grid-cols-[1fr_0.9fr]">
           <div className="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
             <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
@@ -151,7 +149,6 @@ export default function Why() {
           </div>
         </section>
 
-        {/* Stats */}
         <section className="mt-6 grid gap-4 md:grid-cols-3">
           {stats.map((stat) => {
             const Icon = stat.icon;
@@ -170,7 +167,6 @@ export default function Why() {
           })}
         </section>
 
-        {/* Our bet */}
         <section className="mt-12 rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm sm:p-8">
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
             <Zap size={16} />
@@ -196,7 +192,6 @@ export default function Why() {
           </div>
         </section>
 
-        {/* What it does today */}
         <section className="mt-6">
           <h2 className="text-2xl font-semibold">What Mira does today</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -215,7 +210,6 @@ export default function Why() {
           </div>
         </section>
 
-        {/* Roadmap */}
         <section className="mt-12">
           <div className="flex items-center gap-2">
             <Database size={18} className="text-[var(--accent)]" />
@@ -238,7 +232,6 @@ export default function Why() {
           </div>
         </section>
 
-        {/* Closing CTA */}
         <section className="mt-12 rounded-2xl border border-[var(--line)] bg-[var(--foreground)] p-8 text-center text-white shadow-sm">
           <h2 className="text-2xl font-semibold sm:text-3xl">Give clinicians their time back.</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/75">
@@ -254,7 +247,6 @@ export default function Why() {
           </Link>
         </section>
 
-        {/* Sources */}
         <section className="mt-8 text-xs leading-6 text-[var(--ink-soft)]">
           <p className="font-semibold">Sources</p>
           <ul className="mt-1 space-y-1">

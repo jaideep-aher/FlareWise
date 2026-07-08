@@ -394,7 +394,7 @@ function ModelEstimateCard({
         <div>
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-strong)]">
             <Cpu size={16} />
-            Likely symptom area (AI estimate)
+            Likely symptom area estimate
           </div>
           <p className="mt-1 text-xs text-[var(--ink-soft)]">
             A broad symptom-area estimate to help triage. Not a diagnosis.
