@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 :root {
-  /* Calm, spa-like palette: airy neutrals + a soft eucalyptus-teal accent. */
   --background: #f3f7f6;
   --foreground: #223330;
   --muted: #eaf2ef;

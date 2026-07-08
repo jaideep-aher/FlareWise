@@ -7,7 +7,7 @@ const cards = [
   },
   {
     title: "Model Approach",
-    body: "Several components work together: deterministic, negation-aware safety rules drive the urgency triage score; a from-scratch TF-IDF + multinomial logistic regression classifier and a fine-tuned DistilBERT transformer both classify the symptom area and are compared head-to-head in an agreement panel that surfaces disagreement; and a general-purpose language model handles structured extraction, cautious generation, and a self-audit in a single pass."
+    body: "Several components work together: deterministic, negation-aware safety rules drive the urgency triage score; a from-scratch TF-IDF + multinomial logistic regression classifier and a fine-tuned DistilBERT transformer both classify the symptom area and are compared head-to-head in an agreement panel that surfaces disagreement; and a structured text-generation layer handles extraction, cautious generation, and a self-audit in a single pass."
   },
   {
     title: "Data Augmentation",
@@ -15,7 +15,7 @@ const cards = [
   },
   {
     title: "Metrics",
-    body: "The prototype reports local classifier test accuracy, extraction F1, hallucination rate, negation accuracy, temporal accuracy, supported claims, missed details, and safety flags."
+    body: "The prototype reports local classifier test accuracy, extraction F1, unsupported-claim rate, negation accuracy, temporal accuracy, supported claims, missed details, and safety flags."
   }
 ];
 
@@ -28,7 +28,7 @@ const iterationRows = [
   {
     finding: "Summaries can imply causation without enough evidence",
     improvement: "Added instructions to phrase patterns cautiously and evaluate unsupported causation",
-    metric: "Hallucination rate and temporal accuracy"
+    metric: "Unsupported-claim rate and temporal accuracy"
   },
   {
     finding: "Urgent language should not depend only on generated text",
@@ -132,8 +132,8 @@ export default function Method() {
             At inference each intake note is split into sentences and classified individually.
             Sentences predicted as <code>no_clear_domain</code> with high confidence (intake meta
             like &ldquo;tried ibuprofen&rdquo;) are dropped before the remaining sentences vote on
-            a domain. The chosen prediction is fed live into the intake UI AND passed into the
-            language model prompt as a second opinion. Evaluation: ~98% on the held-out Gretel test split,
+            a domain. The chosen prediction is fed live into the intake UI and also into the
+            summary pipeline as a second opinion. Evaluation: ~98% on the held-out Gretel test split,
             ~100% on a held-out hand-built intake-style validation set (20 cases the model never
             saw in training), ~91% on the priority classifier.
           </p>
@@ -224,7 +224,7 @@ export default function Method() {
           <h2 className="text-lg font-semibold">Summary</h2>
           <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
             Mira combines trained local NLP classifiers (a from-scratch TF-IDF model and a
-            fine-tuned DistilBERT transformer) with a general pre-trained language model, applied to
+            fine-tuned DistilBERT transformer) with a structured text-generation pipeline, applied to
             chronic-illness note understanding through task-specific schemas and evaluator prompts.
             Instead of treating the summary as automatically correct, the app checks unsupported claims,
             missed details, negation, timing, and safety risk, so clinicians get data they can trust.

@@ -37,7 +37,6 @@ type IntakeQuestion = {
   placeholder: string;
 };
 
-// Core questions everyone answers, in order.
 const BASE_QUESTIONS: IntakeQuestion[] = [
   {
     id: "main_concern",
@@ -83,7 +82,6 @@ const BASE_QUESTIONS: IntakeQuestion[] = [
   }
 ];
 
-// Follow-up questions that only appear when an answer mentions something relevant.
 const FOLLOWUPS = {
   cardio: {
     id: "fu_cardio",
@@ -157,7 +155,6 @@ const FOLLOWUP_RULES: Array<{ test: RegExp; question: IntakeQuestion }> = [
   { test: /last visit|last time|doctor said|prescrib|diagnos|previous|earlier appointment|changed my/i, question: FOLLOWUPS.last_visit }
 ];
 
-// Decide which follow-ups a fresh answer unlocks (max 2 at a time, never duplicates).
 function deriveFollowUps(answerText: string, presentIds: Set<string>): IntakeQuestion[] {
   const adds: IntakeQuestion[] = [];
   for (const rule of FOLLOWUP_RULES) {
@@ -304,9 +301,6 @@ export function Workspace() {
     setDemographics((previous) => ({ ...previous, [field]: value }));
   }
 
-  // Once the brief is ready, only auto-advance if the patient hasn't started
-  // filling in the demographics form. If they have, wait for an explicit click
-  // so the fields they are typing into never vanish mid-entry.
   useEffect(() => {
     if (!analysisReady || demoTouched) return;
     const id = window.setTimeout(() => router.push("/results"), 900);
@@ -343,8 +337,6 @@ export function Workspace() {
     setError("");
     classifyLive(nextAnswers);
 
-    // Adaptive branching: an answer can unlock relevant follow-up questions,
-    // inserted right after the current one.
     const presentIds = new Set(queue.map((item) => item.id));
     const followUps = value ? deriveFollowUps(value, presentIds) : [];
     const nextQueue = followUps.length
@@ -380,8 +372,6 @@ export function Workspace() {
 
       window.localStorage.setItem(storageKey, JSON.stringify(payload as AnalysisResult));
       window.localStorage.setItem(notesKey, notes);
-      // Don't yank the demographics form away - mark ready and let the overlay
-      // either auto-advance (if untouched) or wait for the patient to continue.
       setAnalysisReady(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Analysis failed");

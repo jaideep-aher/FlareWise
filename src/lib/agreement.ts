@@ -5,15 +5,6 @@ import type {
   TransformerResult
 } from "@/lib/types";
 
-// Compares the two TRAINED models on the symptom-area (domain) task:
-//   1. the from-scratch TF-IDF + logistic regression classifier (classical ML), and
-//   2. a fine-tuned DistilBERT transformer (neural).
-//
-// Both were trained on the same 7-domain task, so this is a genuine head-to-head.
-// When they disagree we surface it - a split between a classical and a neural
-// model on the same input is exactly the kind of limitation the evaluation is
-// meant to expose, and it tells the reader to treat that note's domain with care.
-
 const NON_COMMITTAL = new Set([
   "mixed signal",
   "insufficient signal",
@@ -48,8 +39,6 @@ export function compareDomains(
     }
   ];
 
-  // If the classical model is non-committal (meta-only or mixed note), an
-  // agree/disagree verdict isn't meaningful.
   if (NON_COMMITTAL.has(normalize(classicalDomain))) {
     return {
       opinions,

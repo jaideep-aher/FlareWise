@@ -5,14 +5,14 @@ function providerMessage(error: unknown) {
   if (!(error instanceof Error)) return "Stress test failed. Try again after checking the API key.";
 
   if (error.message === "GEMINI_API_KEY is missing") {
-    return "GEMINI_API_KEY is missing. Add it to .env.local and restart the dev server.";
+    return "The analysis provider key is missing. Add it to .env.local and restart the dev server.";
   }
 
   if (error.message.includes("API key not valid")) {
-    return "Gemini rejected the API key as invalid. Add a valid Gemini API key to .env.local and restart the dev server.";
+    return "The analysis provider rejected the API key. Add a valid key to .env.local and restart the dev server.";
   }
 
-  return "Stress test failed. Check the Gemini API key and model access, then try again.";
+  return "Stress test failed. Check the provider key and model access, then try again.";
 }
 
 export async function POST() {
