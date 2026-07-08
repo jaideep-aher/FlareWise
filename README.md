@@ -56,8 +56,11 @@ The from-scratch TF-IDF model exists so the transformer has an honest classical 
 
 ## Related work and novelty
 
-The starting point is not a new dataset. The symptom-domain models build on public symptom text corpora, and the transformer starts from a standard DistilBERT base model. What is new here is the product framing and the evaluation target:
+The starting point is not a new dataset. The classical and neural models build on the public `gretelai/symptom_to_diagnosis` corpus, and the transformer starts from a standard DistilBERT base model (Sanh et al., 2019; Devlin et al., 2019). I reviewed three lines of prior work first: term-weighted text classification (Salton and Buckley, 1988) and domain-adapted clinical BERT variants (Alsentzer et al., 2019) for the modeling; studies showing consumer symptom checkers are unreliable for diagnosis and only moderate for triage (Semigran et al., 2015) for the scope; and work on summarization hallucination (Maynez et al., 2020) and clinical negation (Chapman et al., 2001) for the evaluation. Full citations are in `PROJECT_REPORT.md`.
 
+Because this reuses an existing dataset, the contribution is greater insight and auditability, not a new accuracy benchmark. What is new here is the task reformulation, the product framing, and the evaluation target:
+
+- I relabelled the diagnosis dataset into an eight-class symptom-domain taxonomy plus a three-level care-priority scheme for pre-visit routing. I did not find prior modeling on this specific taxonomy, so the task itself is original to this project.
 - The system is built around pre-visit chronic-illness intake, not generic diagnosis prediction.
 - Every extracted event must carry a source quote copied from the note, which makes the brief auditable instead of free-floating.
 - The classical model and the fine-tuned transformer are compared live inside the product, so disagreement becomes a visible ambiguity signal instead of a hidden failure.
