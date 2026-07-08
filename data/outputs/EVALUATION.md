@@ -43,3 +43,40 @@ Classical TF-IDF logistic regression retrained on subsets of the training data, 
    > I have itchy, red skin that sometimes flakes. My face and lips puff up, which is really annoying. I also get watery eyes and headaches when the puffing gets bad.
 5. actual `skin_or_medication_reaction`, predicted `infection_or_fever`
    > I have been having a lot of problems with my skin. It is constantly peeling and I have developed rashes on my arms. It is really itchy and it is making my life miserable.
+
+## Error analysis: what these failures mean
+
+### 1. Cross-system notes are the hardest class
+
+The first two failures are both truly mixed notes. They mention urinary or gastrointestinal language, but the real label is `metabolic_or_systemic`. The pattern is that strong local terms like `pee`, `stomach`, or `nausea` can dominate even when the overall story is broader and more systemic.
+
+### 2. Shared vocabulary creates domain overlap
+
+The sore-throat plus burping example sits on a real boundary. The respiratory cue words are obvious, but the actual label is gastrointestinal or urinary because reflux-like language is doing the real work. This reveals a limit of surface-level text features: some domains share symptoms and need richer context than isolated tokens.
+
+### 3. Allergy and skin language overlap heavily
+
+The watery-eyes plus lip-puffiness example was predicted as a skin or medication reaction instead of respiratory or immune. The model is not failing randomly here. It is showing that skin and immune presentations borrow the same symptom vocabulary.
+
+## What I changed because of this
+
+- I kept the fine-tuned transformer as a second opinion instead of trusting one classifier.
+- I added a live agreement panel so model disagreement becomes a visible ambiguity signal.
+- I added sentence-level evidence from the local TF-IDF model so the user can see which note fragments drove the classical prediction.
+- I kept the summary system separate and cautious so a wrong domain prediction does not silently become a diagnosis claim.
+
+## Official focused experiment
+
+The main experiment for the course is the training-set-size sensitivity study above.
+
+### Motivation
+
+I wanted to know whether the classical model was still mostly limited by data volume, or whether the remaining errors were driven more by ambiguity and class overlap.
+
+### Result
+
+The biggest jump happens early, from 10% to 25% of the training data. Gains continue after that, but flatten out.
+
+### Takeaway
+
+More data still helps, but the remaining problem is not only data scarcity. Mixed-system notes and overlapping symptom vocabulary are now a more important bottleneck than raw sample count alone.
