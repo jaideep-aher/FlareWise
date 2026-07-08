@@ -458,103 +458,51 @@ export function Workspace() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-89px)] max-w-2xl flex-col px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mb-4 text-center">
-        <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white px-3 py-1 text-xs font-medium text-[var(--accent-strong)] shadow-sm">
-          <Sparkles size={14} />
-          Pre-visit intake
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {isReview ? "Review your answers" : "Let's prep for your visit"}
-        </h1>
-      </div>
-      <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        <div className="font-semibold">Get urgent help now if there is chest pain, trouble breathing, new one-sided weakness, fainting, or sudden severe symptoms.</div>
-        <p className="mt-1 leading-6 text-amber-900/80">
-          This intake helps organize a visit. It does not replace emergency care, diagnosis, or treatment advice.
-        </p>
-      </div>
-
-      <div className="mb-4 rounded-2xl border border-[var(--line)] bg-white p-4 shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 rounded-xl bg-[var(--accent-soft)] p-2 text-[var(--accent-strong)]">
-            <Lock size={16} />
-          </div>
-          <div className="flex-1">
-            <div className="text-sm font-semibold">Data handling and consent</div>
-            <div className="mt-1 grid gap-1 text-sm leading-6 text-[var(--ink-soft)] sm:grid-cols-3">
-              <p>Draft answers stay in this browser until you clear them.</p>
-              <p>When you generate a live brief, the notes are sent to the configured analysis provider.</p>
-              <p>You can clear everything at any time from this page or the results page.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-4 rounded-2xl border border-[var(--line)] bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="text-sm font-semibold">Try a sample case</div>
-            <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">
-              Open a deterministic local demo with a finished brief, trust notes, and follow-up timeline.
-            </p>
-          </div>
-          <div className="text-xs text-[var(--ink-soft)]">No provider key needed for the sample path.</div>
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          {sampleCases.map((sample) => (
-            <div key={sample.id} className="rounded-2xl border border-[var(--line)] bg-[var(--muted)] p-4">
-              <div className="text-sm font-semibold">{sample.title}</div>
-              <p className="mt-1 text-xs leading-5 text-[var(--ink-soft)]">{sample.summary}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {sample.tags.map((tag) => (
-                  <span key={tag} className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--ink-soft)]">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-4 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => openSampleCase(sample.id)}
-                  className="inline-flex h-9 flex-1 items-center justify-center rounded-xl bg-[var(--accent)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--accent-strong)]"
-                >
-                  Open sample
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadSampleAnswers(sample.id)}
-                  className="inline-flex h-9 items-center justify-center rounded-xl border border-[var(--line)] bg-white px-3 text-xs font-semibold transition hover:border-[var(--accent)]"
-                >
-                  Load
-                </button>
+    <div className="mx-auto min-h-[calc(100vh-89px)] max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <div className="mb-5 overflow-hidden rounded-[28px] border border-[var(--line)] bg-white shadow-[var(--shadow-elevated)]">
+            <div className="bg-[linear-gradient(135deg,rgba(79,158,140,0.14),rgba(255,255,255,0.96)_45%,rgba(120,170,200,0.10))] px-5 py-6 sm:px-7">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div className="max-w-2xl">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)] shadow-sm">
+                    <Sparkles size={14} />
+                    Pre-visit intake
+                  </div>
+                  <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+                    {isReview ? "Review your visit story" : "Build a cleaner visit handoff"}
+                  </h1>
+                  <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--ink-soft)] sm:text-base">
+                    Answer the intake once, get a structured brief, and keep the note grounded in what you actually wrote.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[320px]">
+                  <HeroMetric label="Progress" value={`${answeredCount}/${totalSteps}`} hint="answers saved locally" />
+                  <HeroMetric label="Current stage" value={isReview ? "Review" : `Q${Math.min(step + 1, totalSteps)}`} hint={isReview ? "ready to generate" : "guided intake"} />
+                  <HeroMetric label="Sample demos" value={String(sampleCases.length)} hint="local, no provider key" />
+                </div>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="border-t border-[var(--line)] px-5 py-4 sm:px-7">
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
+                <span>{isReview ? "Ready to generate" : `Question ${Math.min(step + 1, totalSteps)} of ${totalSteps}`}</span>
+                <span>{answeredCount} answered</span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-[var(--muted)]">
+                <div
+                  className="h-full rounded-full bg-[linear-gradient(90deg,var(--accent),var(--accent-strong))] transition-all duration-500 ease-out"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+          </div>
 
-      <div className="mb-4">
-        <div className="mb-2 flex items-center justify-between text-xs font-medium text-[var(--ink-soft)]">
-          <span>{isReview ? "Ready to generate" : `Question ${Math.min(step + 1, totalSteps)} of ${totalSteps}`}</span>
-          <span>{answeredCount} answered</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[var(--muted)]">
+          <OnDeviceSignal signal={signal} answeredCount={answeredCount} />
+
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-strong)] transition-all duration-500 ease-out"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      {}
-      <OnDeviceSignal signal={signal} answeredCount={answeredCount} />
-
-      {}
-      <div
-        ref={scrollRef}
-        className="soft-scroll mt-4 flex-1 space-y-4 overflow-y-auto pr-1"
-      >
+            ref={scrollRef}
+            className="soft-scroll mt-5 space-y-4"
+          >
         {queue.slice(0, isReview ? totalSteps : step + 1).map((item, index) => {
           const answered = index < step || isReview;
           const isCurrent = index === step && !isReview;
@@ -716,11 +664,93 @@ export function Workspace() {
             {error}
           </div>
         ) : null}
-      </div>
+          </div>
 
-      <p className="mt-6 text-center text-xs leading-5 text-[var(--ink-soft)]">
-        Mira is not a medical device and does not provide diagnosis or treatment advice.
-      </p>
+          <p className="mt-6 text-center text-xs leading-5 text-[var(--ink-soft)]">
+            Mira is not a medical device and does not provide diagnosis or treatment advice.
+          </p>
+        </div>
+
+        <aside className="space-y-4 xl:sticky xl:top-[118px] xl:self-start">
+          <div className="rounded-[24px] border border-amber-200 bg-amber-50 p-5 shadow-sm">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Urgent care first</div>
+            <div className="mt-2 text-sm font-semibold text-amber-950">
+              Get urgent help now for chest pain, trouble breathing, new one-sided weakness, fainting, or sudden severe symptoms.
+            </div>
+            <p className="mt-2 text-sm leading-6 text-amber-900/80">
+              This intake organizes a visit. It does not replace emergency care, diagnosis, or treatment advice.
+            </p>
+          </div>
+
+          <div className="rounded-[24px] border border-[var(--line)] bg-white p-5 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="rounded-2xl bg-[var(--accent-soft)] p-2.5 text-[var(--accent-strong)]">
+                <Lock size={16} />
+              </div>
+              <div>
+                <div className="text-sm font-semibold">Data handling</div>
+                <div className="mt-2 grid gap-2 text-sm leading-6 text-[var(--ink-soft)]">
+                  <p>Draft answers stay in this browser until you clear them.</p>
+                  <p>Live brief generation sends the note to the configured analysis provider.</p>
+                  <p>You can remove stored data any time from intake or results.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[24px] border border-[var(--line)] bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-lg font-semibold">Try a sample case</div>
+                <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">
+                  Open a local finished demo or load the answers into this intake.
+                </p>
+              </div>
+              <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--accent-strong)]">
+                local
+              </span>
+            </div>
+            <div className="mt-4 space-y-3">
+              {sampleCases.map((sample) => (
+                <div key={sample.id} className="rounded-2xl border border-[var(--line)] bg-[linear-gradient(180deg,#f7fbfa_0%,#eef5f2_100%)] p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-base font-semibold">{sample.title}</div>
+                      <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">{sample.summary}</p>
+                    </div>
+                    <div className="rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-[var(--accent-strong)] shadow-sm">
+                      {sample.shortLabel}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {sample.tags.map((tag) => (
+                      <span key={tag} className="rounded-full border border-white/80 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[var(--ink-soft)]">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openSampleCase(sample.id)}
+                      className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)]"
+                    >
+                      Open sample
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => loadSampleAnswers(sample.id)}
+                      className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--line)] bg-white px-4 text-sm font-semibold transition hover:border-[var(--accent)] hover:text-[var(--accent-strong)]"
+                    >
+                      Load
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
 
       {loading ? (
         <AnalyzingOverlay
@@ -732,6 +762,24 @@ export function Workspace() {
           onContinue={viewResults}
         />
       ) : null}
+    </div>
+  );
+}
+
+function HeroMetric({
+  label,
+  value,
+  hint
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm backdrop-blur">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{label}</div>
+      <div className="mt-1 text-xl font-semibold text-[var(--foreground)]">{value}</div>
+      <div className="mt-1 text-[11px] text-[var(--ink-soft)]">{hint}</div>
     </div>
   );
 }
