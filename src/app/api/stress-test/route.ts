@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runStressTests } from "@/lib/gemini";
+import { fallbackStressTestResponse } from "@/lib/demoCases";
 
 function providerMessage(error: unknown) {
   if (!(error instanceof Error)) return "Stress test failed. Try again after checking the API key.";
@@ -20,6 +21,9 @@ export async function POST() {
     const result = await runStressTests();
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof Error && error.message === "GEMINI_API_KEY is missing") {
+      return NextResponse.json(fallbackStressTestResponse);
+    }
     return NextResponse.json({ error: providerMessage(error) }, { status: 500 });
   }
 }

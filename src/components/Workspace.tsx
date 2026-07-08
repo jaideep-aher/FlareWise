@@ -7,19 +7,15 @@ import {
   Check,
   Cpu,
   Eraser,
+  Lock,
   Loader2,
   Pencil,
   Send,
   Sparkles
 } from "lucide-react";
+import { sampleCases } from "@/lib/demoCases";
+import { STORAGE_KEYS } from "@/lib/storage";
 import type { AnalysisResult, Demographics, LocalModelResult } from "@/lib/types";
-
-const storageKey = "flarewise.latestAnalysis";
-const notesKey = "flarewise.notes";
-const answersKey = "flarewise.intakeAnswers";
-const queueKey = "flarewise.intakeQueue";
-const stepKey = "flarewise.intakeStep";
-const demographicsKey = "flarewise.demographics";
 
 const emptyDemographics: Demographics = {
   name: "",
@@ -208,6 +204,7 @@ export function Workspace() {
   const [demographics, setDemographics] = useState<Demographics>(emptyDemographics);
   const [analysisReady, setAnalysisReady] = useState(false);
   const [demoTouched, setDemoTouched] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(false);
 
   const totalSteps = queue.length;
   const isReview = step >= totalSteps;
@@ -235,9 +232,9 @@ export function Workspace() {
   }, []);
   
   useEffect(() => {
-    const savedAnswers = window.localStorage.getItem(answersKey);
-    const savedQueue = window.localStorage.getItem(queueKey);
-    const savedStep = window.localStorage.getItem(stepKey);
+    const savedAnswers = window.localStorage.getItem(STORAGE_KEYS.answers);
+    const savedQueue = window.localStorage.getItem(STORAGE_KEYS.queue);
+    const savedStep = window.localStorage.getItem(STORAGE_KEYS.step);
     let restoredAnswers: Record<string, string> = {};
     let restoredQueue = BASE_QUESTIONS;
 
@@ -270,7 +267,7 @@ export function Workspace() {
       }
     }
 
-    const savedDemographics = window.localStorage.getItem(demographicsKey);
+    const savedDemographics = window.localStorage.getItem(STORAGE_KEYS.demographics);
     if (savedDemographics) {
       try {
         const parsed = JSON.parse(savedDemographics) as Demographics;
@@ -286,14 +283,14 @@ export function Workspace() {
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(answersKey, JSON.stringify(answers));
-    window.localStorage.setItem(queueKey, JSON.stringify(queue));
-    window.localStorage.setItem(stepKey, String(step));
+    window.localStorage.setItem(STORAGE_KEYS.answers, JSON.stringify(answers));
+    window.localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(queue));
+    window.localStorage.setItem(STORAGE_KEYS.step, String(step));
   }, [answers, queue, step, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(demographicsKey, JSON.stringify(demographics));
+    window.localStorage.setItem(STORAGE_KEYS.demographics, JSON.stringify(demographics));
   }, [demographics, hydrated]);
 
   function updateDemographic<K extends keyof Demographics>(field: K, value: Demographics[K]) {
@@ -352,6 +349,10 @@ export function Workspace() {
   }
 
   async function analyze() {
+    if (!consentGiven) {
+      setError("Please confirm that you understand this is prep support, not diagnosis or emergency care.");
+      return;
+    }
     const notes = buildNotes(queue, answers);
     const answersText = symptomText(answers);
     setLoadingMsg(0);
@@ -370,8 +371,8 @@ export function Workspace() {
         throw new Error(payload.error || "Analysis failed");
       }
 
-      window.localStorage.setItem(storageKey, JSON.stringify(payload as AnalysisResult));
-      window.localStorage.setItem(notesKey, notes);
+      window.localStorage.setItem(STORAGE_KEYS.analysis, JSON.stringify(payload as AnalysisResult));
+      window.localStorage.setItem(STORAGE_KEYS.notes, notes);
       setAnalysisReady(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Analysis failed");
@@ -393,13 +394,59 @@ export function Workspace() {
     setDemographics(emptyDemographics);
     setAnalysisReady(false);
     setDemoTouched(false);
+    setConsentGiven(false);
     setError("");
-    window.localStorage.removeItem(storageKey);
-    window.localStorage.removeItem(notesKey);
-    window.localStorage.removeItem(answersKey);
-    window.localStorage.removeItem(queueKey);
-    window.localStorage.removeItem(stepKey);
-    window.localStorage.removeItem(demographicsKey);
+    window.localStorage.removeItem(STORAGE_KEYS.analysis);
+    window.localStorage.removeItem(STORAGE_KEYS.notes);
+    window.localStorage.removeItem(STORAGE_KEYS.answers);
+    window.localStorage.removeItem(STORAGE_KEYS.queue);
+    window.localStorage.removeItem(STORAGE_KEYS.step);
+    window.localStorage.removeItem(STORAGE_KEYS.demographics);
+    window.localStorage.removeItem(STORAGE_KEYS.careJourney);
+    window.localStorage.removeItem(STORAGE_KEYS.sampleCase);
+  }
+
+  function openSampleCase(sampleId: string) {
+    const sample = sampleCases.find((item) => item.id === sampleId);
+    if (!sample) return;
+    const nextAnswers = { ...sample.answers };
+    setQueue(BASE_QUESTIONS);
+    setAnswers(nextAnswers);
+    setStep(BASE_QUESTIONS.length);
+    setThinking(false);
+    setEditingId(null);
+    setSignal(sample.analysis.localModel ?? null);
+    setDemographics(sample.demographics);
+    setConsentGiven(true);
+    setAnalysisReady(false);
+    setDemoTouched(false);
+    setError("");
+    window.localStorage.setItem(STORAGE_KEYS.answers, JSON.stringify(nextAnswers));
+    window.localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(BASE_QUESTIONS));
+    window.localStorage.setItem(STORAGE_KEYS.step, String(BASE_QUESTIONS.length));
+    window.localStorage.setItem(STORAGE_KEYS.demographics, JSON.stringify(sample.demographics));
+    window.localStorage.setItem(STORAGE_KEYS.analysis, JSON.stringify(sample.analysis));
+    window.localStorage.setItem(STORAGE_KEYS.notes, buildNotes(BASE_QUESTIONS, nextAnswers));
+    window.localStorage.setItem(STORAGE_KEYS.careJourney, JSON.stringify(sample.journey));
+    window.localStorage.setItem(STORAGE_KEYS.sampleCase, sample.id);
+    router.push("/results");
+  }
+
+  function loadSampleAnswers(sampleId: string) {
+    const sample = sampleCases.find((item) => item.id === sampleId);
+    if (!sample) return;
+    const nextAnswers = { ...sample.answers };
+    setQueue(BASE_QUESTIONS);
+    setAnswers(nextAnswers);
+    setStep(BASE_QUESTIONS.length);
+    setThinking(false);
+    setEditingId(null);
+    setSignal(sample.analysis.localModel ?? null);
+    setDemographics(sample.demographics);
+    setConsentGiven(true);
+    setAnalysisReady(false);
+    setDemoTouched(false);
+    setError("");
   }
 
   if (!hydrated) {
@@ -421,8 +468,72 @@ export function Workspace() {
           {isReview ? "Review your answers" : "Let's prep for your visit"}
         </h1>
       </div>
+      <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <div className="font-semibold">Get urgent help now if there is chest pain, trouble breathing, new one-sided weakness, fainting, or sudden severe symptoms.</div>
+        <p className="mt-1 leading-6 text-amber-900/80">
+          This intake helps organize a visit. It does not replace emergency care, diagnosis, or treatment advice.
+        </p>
+      </div>
 
-      {}
+      <div className="mb-4 rounded-2xl border border-[var(--line)] bg-white p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 rounded-xl bg-[var(--accent-soft)] p-2 text-[var(--accent-strong)]">
+            <Lock size={16} />
+          </div>
+          <div className="flex-1">
+            <div className="text-sm font-semibold">Data handling and consent</div>
+            <div className="mt-1 grid gap-1 text-sm leading-6 text-[var(--ink-soft)] sm:grid-cols-3">
+              <p>Draft answers stay in this browser until you clear them.</p>
+              <p>When you generate a live brief, the notes are sent to the configured analysis provider.</p>
+              <p>You can clear everything at any time from this page or the results page.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-4 rounded-2xl border border-[var(--line)] bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="text-sm font-semibold">Try a sample case</div>
+            <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">
+              Open a deterministic local demo with a finished brief, trust notes, and follow-up timeline.
+            </p>
+          </div>
+          <div className="text-xs text-[var(--ink-soft)]">No provider key needed for the sample path.</div>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          {sampleCases.map((sample) => (
+            <div key={sample.id} className="rounded-2xl border border-[var(--line)] bg-[var(--muted)] p-4">
+              <div className="text-sm font-semibold">{sample.title}</div>
+              <p className="mt-1 text-xs leading-5 text-[var(--ink-soft)]">{sample.summary}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {sample.tags.map((tag) => (
+                  <span key={tag} className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--ink-soft)]">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => openSampleCase(sample.id)}
+                  className="inline-flex h-9 flex-1 items-center justify-center rounded-xl bg-[var(--accent)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--accent-strong)]"
+                >
+                  Open sample
+                </button>
+                <button
+                  type="button"
+                  onClick={() => loadSampleAnswers(sample.id)}
+                  className="inline-flex h-9 items-center justify-center rounded-xl border border-[var(--line)] bg-white px-3 text-xs font-semibold transition hover:border-[var(--accent)]"
+                >
+                  Load
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="mb-4">
         <div className="mb-2 flex items-center justify-between text-xs font-medium text-[var(--ink-soft)]">
           <span>{isReview ? "Ready to generate" : `Question ${Math.min(step + 1, totalSteps)} of ${totalSteps}`}</span>
@@ -565,12 +676,23 @@ export function Workspace() {
                 Tap the pencil on any answer above to revise it, then build your doctor-facing
                 brief. Generation takes around half a minute.
               </p>
+              <label className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--muted)] p-3 text-sm leading-6 text-[var(--foreground)]">
+                <input
+                  type="checkbox"
+                  checked={consentGiven}
+                  onChange={(event) => setConsentGiven(event.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-[var(--line)]"
+                />
+                <span>
+                  I understand this is for visit preparation only, may miss important details, and is not a diagnosis or an emergency-care tool.
+                </span>
+              </label>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={analyze}
-                disabled={loading || answeredCount === 0}
+                disabled={loading || answeredCount === 0 || !consentGiven}
                 data-sound="send"
                 className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
               >

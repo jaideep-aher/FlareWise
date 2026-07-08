@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, FileText, FlaskConical, HeartPulse, Home, PenLine } from "lucide-react";
+import { BarChart3, FileText, FlaskConical, HeartPulse, Home, PenLine, Repeat2 } from "lucide-react";
 import { SoundToggle } from "@/components/SoundProvider";
 
 const links = [
@@ -10,6 +10,7 @@ const links = [
   { href: "/why", label: "Why", icon: HeartPulse },
   { href: "/workspace", label: "Intake", icon: PenLine },
   { href: "/results", label: "Results", icon: BarChart3 },
+  { href: "/journey", label: "Journey", icon: Repeat2 },
   { href: "/stress-tests", label: "Stress Tests", icon: FlaskConical },
   { href: "/method", label: "Method", icon: FileText }
 ];

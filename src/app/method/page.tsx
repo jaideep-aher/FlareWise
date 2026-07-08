@@ -1,83 +1,110 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { AppFrame } from "@/components/AppFrame";
+
+type ComparisonRow = {
+  name: string;
+  type: string;
+  accuracy: number;
+  macroF1: number | null;
+};
+
+type ModelComparison = {
+  domain: {
+    comparison: ComparisonRow[];
+    classicalPerClass: Record<string, { precision: number; recall: number; f1: number; support: number }>;
+    distilbert: {
+      accuracy: number;
+      macroF1: number;
+    };
+  };
+  priority: {
+    comparison: ComparisonRow[];
+  };
+};
+
+type ConfusionData = {
+  labels: string[];
+  matrix: number[][];
+};
+
+type MispredictionData = {
+  examples: Array<{
+    text: string;
+    actual: string;
+    predicted: string;
+  }>;
+};
 
 const cards = [
   {
     title: "Problem",
-    body: "People with chronic illness often have scattered symptom notes and short appointments. A model can help organize notes, but missed negation, invented symptoms, or wrong timing can change the story."
+    body: "People with chronic illness often arrive with scattered notes and short appointment windows. A useful intake system has to capture the story without inventing facts or flattening uncertainty."
   },
   {
-    title: "Model Approach",
-    body: "Several components work together: deterministic, negation-aware safety rules drive the urgency triage score; a from-scratch TF-IDF + multinomial logistic regression classifier and a fine-tuned DistilBERT transformer both classify the symptom area and are compared head-to-head in an agreement panel that surfaces disagreement; and a structured text-generation layer handles extraction, cautious generation, and a self-audit in a single pass."
+    title: "Model stack",
+    body: "Mira combines rule-based safety checks, a trained TF-IDF logistic regression model, a fine-tuned DistilBERT model, and a structured extraction layer that self-audits its own output."
   },
   {
-    title: "Data Augmentation",
-    body: "The stress test creates noisy variants with typos, vague timing, missing punctuation, negation, contradictions, urgent language, and long paragraphs."
+    title: "What is evaluated",
+    body: "The repo tracks domain accuracy, macro-F1, priority accuracy, confusion patterns, stress-test behavior, unsupported-claim rate, negation accuracy, and temporal accuracy."
   },
   {
-    title: "Metrics",
-    body: "The prototype reports local classifier test accuracy, extraction F1, unsupported-claim rate, negation accuracy, temporal accuracy, supported claims, missed details, and safety flags."
+    title: "Why this matters",
+    body: "The goal is not just a polished summary. The goal is a brief that is useful, cautious, and explicit about what still needs clinician verification."
   }
 ];
 
 const iterationRows = [
   {
-    finding: "Negation heavy notes can be misunderstood",
-    improvement: "Added explicit negated symptom extraction and a negation error count in the evaluator",
+    finding: "Negation-heavy notes can still flip meaning if the note is messy.",
+    improvement: "Negated symptoms are extracted explicitly and counted in the evaluator.",
     metric: "Negation accuracy"
   },
   {
-    finding: "Summaries can imply causation without enough evidence",
-    improvement: "Added instructions to phrase patterns cautiously and evaluate unsupported causation",
-    metric: "Unsupported-claim rate and temporal accuracy"
+    finding: "Summaries can sound too certain when timing is vague.",
+    improvement: "Temporal wording is now forced to stay cautious when the note does not prove order.",
+    metric: "Temporal accuracy"
   },
   {
-    finding: "Urgent language should not depend only on generated text",
-    improvement: "Added a rule based safety check before the model generated summary is shown",
-    metric: "Urgent risk terms"
+    finding: "Urgent language should not rely on the generated summary alone.",
+    improvement: "Rule-based safety checks run before the brief is trusted.",
+    metric: "Urgent trigger terms"
   }
 ];
 
-const roadmapRows = [
-  {
-    phase: "Before appointment",
-    current: "Patient completes a pre-visit intake and generates a brief",
-    planned: "Adaptive questions based on earlier answers, symptom history, pain, meds, and patient goals"
-  },
-  {
-    phase: "During or after appointment",
-    current: "Doctor brief can be exported",
-    planned: "Record clinician takeaways, prescriptions, next steps, and follow-up instructions"
-  },
-  {
-    phase: "Between appointments",
-    current: "Single-run local result",
-    planned: "Daily check-ins for symptoms, pain, side effects, and treatment response"
-  },
-  {
-    phase: "Long-term use",
-    current: "Browser-local latest result",
-    planned: "Patient-owned health timeline with flares, triggers, meds, and visit decisions"
-  }
-];
+function pct(value: number | null) {
+  if (value == null) return "n/a";
+  return `${(value * 100).toFixed(1)}%`;
+}
 
-const junoRows = [
-  "Voice or text symptom check-ins",
-  "Longitudinal health profile from conversations and history",
-  "Pattern and trigger detection over weeks and months",
-  "Appointment-ready reports for doctors",
-  "Biometrics and wearable context",
-  "Personalized non-diagnostic guidance based on patient history"
-];
+function tidyLabel(value: string) {
+  return value.replace(/_/g, " ");
+}
 
-export default function Method() {
+async function loadJson<T>(filePath: string): Promise<T> {
+  const fullPath = path.join(process.cwd(), filePath);
+  const raw = await fs.readFile(fullPath, "utf8");
+  return JSON.parse(raw) as T;
+}
+
+export default async function Method() {
+  const [comparison, confusion, mispredictions] = await Promise.all([
+    loadJson<ModelComparison>("data/outputs/model_comparison.json"),
+    loadJson<ConfusionData>("data/outputs/confusion_domain.json"),
+    loadJson<MispredictionData>("data/outputs/mispredictions.json")
+  ]);
+
+  const weakestClass = Object.entries(comparison.domain.classicalPerClass).sort((a, b) => a[1].recall - b[1].recall)[0];
+  const disagreementExample = mispredictions.examples[0];
+
   return (
     <AppFrame>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-semibold">Method &amp; Evaluation</h1>
+          <h1 className="text-2xl font-semibold">Method and proof</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">
-            How Mira turns messy patient notes into a reliable pre-visit brief, and how each model
-            is evaluated so the output can be trusted.
+            This page ties the product claims to checked-in evaluation artifacts, sample errors, and the exact confidence framing used across the app.
           </p>
         </div>
 
@@ -91,13 +118,159 @@ export default function Method() {
         </div>
 
         <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Evaluation Guided Improvements</h2>
+          <h2 className="text-lg font-semibold">Benchmark table from repo artifacts</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">
+            These rows come from <code>data/outputs/model_comparison.json</code> and compare naive baselines with the trained classical and neural models on the held-out split.
+          </p>
+          <div className="mt-4 overflow-x-auto rounded-md border border-[var(--line)] soft-scroll">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-[var(--muted)] text-xs uppercase text-[var(--ink-soft)]">
+                <tr>
+                  <th className="px-4 py-3">Model</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3">Accuracy</th>
+                  <th className="px-4 py-3">Macro-F1</th>
+                  <th className="px-4 py-3">Task</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--line)]">
+                {comparison.domain.comparison.map((row) => (
+                  <tr key={`domain-${row.name}`}>
+                    <td className="px-4 py-4 font-medium">{row.name}</td>
+                    <td className="px-4 py-4">{row.type}</td>
+                    <td className="px-4 py-4">{pct(row.accuracy)}</td>
+                    <td className="px-4 py-4">{pct(row.macroF1)}</td>
+                    <td className="px-4 py-4 text-[var(--ink-soft)]">Domain classification</td>
+                  </tr>
+                ))}
+                {comparison.priority.comparison.map((row) => (
+                  <tr key={`priority-${row.name}`}>
+                    <td className="px-4 py-4 font-medium">{row.name}</td>
+                    <td className="px-4 py-4">{row.type}</td>
+                    <td className="px-4 py-4">{pct(row.accuracy)}</td>
+                    <td className="px-4 py-4">{pct(row.macroF1)}</td>
+                    <td className="px-4 py-4 text-[var(--ink-soft)]">Priority classification</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="mt-4 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Before and after note transformation</h2>
+            <div className="mt-4 grid gap-3">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">Before</div>
+                <p className="mt-2 text-sm leading-6 text-[var(--foreground)]">
+                  {disagreementExample.text}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--line)] bg-white p-4">
+                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)]">After</div>
+                <div className="mt-2 grid gap-2 text-sm leading-6 text-[var(--foreground)]">
+                  <p>Actual label in the held-out data: <span className="font-semibold">{tidyLabel(disagreementExample.actual)}</span></p>
+                  <p>Predicted label from the classical model: <span className="font-semibold">{tidyLabel(disagreementExample.predicted)}</span></p>
+                  <p className="text-[var(--ink-soft)]">
+                    This is the kind of note where a polished summary can sound fine while the underlying domain routing is still wrong. That is why disagreement and uncertainty stay visible in the product.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Confidence score meaning</h2>
+            <div className="mt-4 grid gap-3">
+              <MeaningRow
+                title="Reliability score"
+                body="A compact read on how complete and internally supported the generated brief looks after self-audit. A high score still does not mean clinically correct."
+              />
+              <MeaningRow
+                title="Model confidence"
+                body="How strongly a classifier prefers one broad symptom area over alternatives. It helps routing, not diagnosis."
+              />
+              <MeaningRow
+                title="Agreement panel"
+                body="If the classical and neural models split on the same note, the output should be read as more ambiguous even when one model has a high score."
+              />
+              <MeaningRow
+                title="Event confidence"
+                body="High means the note states it directly. Medium means the detail is likely but still underspecified. Low means the note hints at it and the brief should say so."
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold">Where the model still fails</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">
+            These are held-out examples from <code>data/outputs/mispredictions.json</code>. They show why messy, cross-system presentations still need caution.
+          </p>
+          <div className="mt-4 grid gap-3">
+            {mispredictions.examples.slice(0, 4).map((item, index) => (
+              <div key={`${item.actual}-${index}`} className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+                <div className="flex flex-wrap gap-3 text-xs font-semibold uppercase tracking-wide">
+                  <span className="text-[var(--accent-strong)]">Actual: {tidyLabel(item.actual)}</span>
+                  <span className="text-[var(--warning)]">Predicted: {tidyLabel(item.predicted)}</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-[var(--foreground)]">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold">Confusion hotspot</h2>
+          <div className="mt-4 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+              <div className="text-sm font-semibold">Weakest recall class</div>
+              <p className="mt-2 text-sm leading-6 text-[var(--foreground)]">
+                {tidyLabel(weakestClass[0])}
+              </p>
+              <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                Recall {pct(weakestClass[1].recall)} with support {weakestClass[1].support}
+              </p>
+              <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
+                This is the smallest class and the easiest place for mixed systemic or overlapping symptoms to drift into a nearby bucket.
+              </p>
+            </div>
+            <div className="overflow-x-auto rounded-md border border-[var(--line)] soft-scroll">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="bg-[var(--muted)] text-xs uppercase text-[var(--ink-soft)]">
+                  <tr>
+                    <th className="px-4 py-3">Actual \ Predicted</th>
+                    {confusion.labels.map((label) => (
+                      <th key={label} className="px-4 py-3">{tidyLabel(label)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--line)]">
+                  {confusion.labels.map((label, rowIndex) => (
+                    <tr key={label}>
+                      <td className="px-4 py-4 font-medium">{tidyLabel(label)}</td>
+                      {confusion.matrix[rowIndex].map((value, columnIndex) => (
+                        <td key={`${label}-${columnIndex}`} className={`px-4 py-4 ${rowIndex === columnIndex ? "text-[var(--accent-strong)]" : "text-[var(--foreground)]"}`}>
+                          {value}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold">Evaluation-guided changes</h2>
           <div className="mt-4 overflow-x-auto rounded-md border border-[var(--line)] soft-scroll">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-[var(--muted)] text-xs uppercase text-[var(--ink-soft)]">
                 <tr>
-                  <th className="px-4 py-3">Evaluation finding</th>
-                  <th className="px-4 py-3">Prototype change</th>
+                  <th className="px-4 py-3">Finding</th>
+                  <th className="px-4 py-3">Product change</th>
                   <th className="px-4 py-3">Metric used</th>
                 </tr>
               </thead>
@@ -113,124 +286,16 @@ export default function Method() {
             </table>
           </div>
         </section>
-
-        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Trained Local Model</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            I trained two TF-IDF + multinomial logistic regression classifiers from scratch in
-            JavaScript - no Python, no scikit-learn, no external ML libraries. Training data
-            combines the public <code>gretelai/symptom_to_diagnosis</code> corpus with ~220
-            synthesised intake-meta sentences (assigned to a dedicated{" "}
-            <code>no_clear_domain</code> class), ~300 multi-symptom intake-style examples, and
-            hand-written domain anchors for under-represented presentations like hypertension and
-            lower back pain. Features are unigrams and bigrams (so &ldquo;chest pain&rdquo; and
-            &ldquo;blurred vision&rdquo; count as their own discriminative features) with
-            L2-normalised TF-IDF weighting. The model is trained with SGD with L2 regularisation
-            for 35 epochs.
-          </p>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            At inference each intake note is split into sentences and classified individually.
-            Sentences predicted as <code>no_clear_domain</code> with high confidence (intake meta
-            like &ldquo;tried ibuprofen&rdquo;) are dropped before the remaining sentences vote on
-            a domain. The chosen prediction is fed live into the intake UI and also into the
-            summary pipeline as a second opinion. Evaluation: ~98% on the held-out Gretel test split,
-            ~100% on a held-out hand-built intake-style validation set (20 cases the model never
-            saw in training), ~91% on the priority classifier.
-          </p>
-        </section>
-
-        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Fine-tuned Transformer + Classical-vs-Neural Comparison</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            A <code>distilbert-base-uncased</code> transformer was <strong>fine-tuned</strong> on the
-            combined symptom corpus (<code>gretelai/symptom_to_diagnosis</code> +{" "}
-            <code>NeuronZero/Symptom2Disease</code>, ~2,000 rows mapped into the same 7 domains) with
-            class weighting and early stopping, then exported to ONNX and run in-app through
-            Transformers.js. On the held-out test split it reached{" "}
-            <strong>99.5% accuracy / 0.994 macro-F1</strong>, versus{" "}
-            <strong>98.6% / 0.988</strong> for the from-scratch TF-IDF + logistic regression model.
-          </p>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            Both trained models classify each note&rsquo;s symptom area, and the results page compares
-            them head-to-head. The comparison is itself an evaluation artifact: when the classical and
-            neural models split on a domain, the note is flagged as ambiguous. The per-class report
-            shows the weakest domain is <code>metabolic_or_systemic</code> (recall 0.94), which is
-            also the smallest class (17 test examples). That points directly at class imbalance as
-            the next thing to fix with more data.
-          </p>
-        </section>
-
-        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Product Roadmap</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            The useful product is not only a one-time summary. The longer-term app should help a patient prepare before a visit, capture what the clinician said afterward, and monitor what happens during the days after a treatment change.
-          </p>
-          <div className="mt-4 overflow-x-auto rounded-md border border-[var(--line)] soft-scroll">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-[var(--muted)] text-xs uppercase text-[var(--ink-soft)]">
-                <tr>
-                  <th className="px-4 py-3">Phase</th>
-                  <th className="px-4 py-3">Current prototype</th>
-                  <th className="px-4 py-3">Coming next</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--line)]">
-                {roadmapRows.map((row) => (
-                  <tr key={row.phase}>
-                    <td className="px-4 py-4 font-medium">{row.phase}</td>
-                    <td className="px-4 py-4 text-[var(--ink-soft)]">{row.current}</td>
-                    <td className="px-4 py-4 text-[var(--foreground)]">{row.planned}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Planned Directions</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            The longer-term vision is a chronic-illness companion with natural conversations, continuous
-            symptom tracking, longitudinal context, pattern detection, biometrics, and appointment-ready
-            reports. This prototype focuses on the first and highest-leverage step: reliable pre-visit intake.
-          </p>
-          <div className="mt-4 grid gap-2 md:grid-cols-2">
-            {junoRows.map((row) => (
-              <div key={row} className="rounded-md border border-[var(--line)] bg-[var(--muted)] p-3 text-sm">
-                {row}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Audio Credits</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            Ambient rainfall loop:{" "}
-            <a
-              href="https://commons.wikimedia.org/wiki/File:Sound_of_light_rainfall.ogg"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-[var(--accent-strong)] underline-offset-2 hover:underline"
-            >
-              &ldquo;Sound of light rainfall&rdquo;
-            </a>{" "}
-            from Wikimedia Commons, used under CC BY-SA 4.0. UI sounds are synthesized in-browser
-            with the Web Audio API.
-          </p>
-        </section>
-
-        <section className="mt-4 rounded-lg border border-[var(--line)] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Summary</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
-            Mira combines trained local NLP classifiers (a from-scratch TF-IDF model and a
-            fine-tuned DistilBERT transformer) with a structured text-generation pipeline, applied to
-            chronic-illness note understanding through task-specific schemas and evaluator prompts.
-            Instead of treating the summary as automatically correct, the app checks unsupported claims,
-            missed details, negation, timing, and safety risk, so clinicians get data they can trust.
-          </p>
-        </section>
       </div>
     </AppFrame>
+  );
+}
+
+function MeaningRow({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--muted)] p-4">
+      <div className="text-sm font-semibold">{title}</div>
+      <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">{body}</p>
+    </div>
   );
 }
