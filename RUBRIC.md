@@ -7,7 +7,7 @@ This file maps the likely course rubric items to exact repo evidence so a grader
 - Project name: `Mira`
 - Live app: `https://medical.aher.dev`
 - Course-specific statement: `README.md`
-- Short report: `PROJECT_REPORT.md`
+- Report: `Shared google drive link`
 
 ## Classical model
 
