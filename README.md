@@ -14,6 +14,37 @@ Submission guide:
 - Short project report: `PROJECT_REPORT.md`
 - Evaluation artifacts: `data/outputs/EVALUATION.md`
 
+## Repository structure
+
+```
+├── README.md                       project overview and how to run it
+├── PROJECT_REPORT.md               short written report
+├── RUBRIC.md                       map from rubric items to repo evidence
+├── requirements.txt                Python deps for the training notebook
+├── package.json                    Node deps for the web app (the app's manifest)
+├── next.config.ts                  Next.js build config (standalone output)
+├── railway.json                    deployment config for Railway
+├── .env.example                    required environment variables
+├── src/                            Next.js app: interface, API routes, NLP pipeline
+│   ├── app/                        pages (home, workspace, results, timeline, brief) and API routes
+│   └── lib/                        model and pipeline code (localModel, transformerModel, triage, agreement)
+│       └── ml/                     trained classical artifacts (model.json, coverage-model.json)
+├── scripts/                        pipeline and utility scripts
+│   ├── train-local-nlp.mjs         train the classical TF-IDF logistic regression model
+│   ├── evaluate-models.mjs         naive vs classical vs neural evaluation and the sensitivity experiment
+│   └── hyperparameter-sweep.mjs    classical model hyperparameter grid search
+├── models/                         trained deep learning model
+│   └── distilbert-symptom-domain/  fine-tuned DistilBERT (quantized ONNX plus tokenizer)
+├── data/                           project data
+│   └── outputs/                    evaluation artifacts (metrics, confusion matrix, charts)
+├── notebooks/                      research and exploration
+│   └── finetune_distilbert.ipynb   DistilBERT fine-tuning notebook
+├── public/                         static assets
+└── .gitignore                      git ignore file
+```
+
+This is a Next.js and TypeScript app rather than a Python project, so it deviates from the suggested layout in a few expected ways. `package.json` is the app's dependency manifest, the Node equivalent of `requirements.txt`, while `requirements.txt` covers the Python training notebook. There is no `main.py` because the user interface is the deployed web app: run `npm run dev` and open the app, whose entry point is `src/app/page.tsx`. All required components are present: a README with setup, dependency manifests, helper scripts, trained models, data, and notebooks.
+
 ## The problem I cared about
 
 The deeper problem is a workforce one. There are not enough clinicians for the demand, and the shortage shows up as long waits. People with chronic illness often wait months to be seen, and then the appointment is short and their history is scattered across notes, apps, and memory, so scarce clinician time goes to reconstructing the story instead of treating it. A model can tidy that up, but on real patient text three mistakes change everything:
