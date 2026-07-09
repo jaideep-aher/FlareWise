@@ -1,6 +1,8 @@
 # Mira
 
-Mira is a pre-visit health intake companion. A patient answers a short intake, and Mira turns the messy free text into a timeline and a doctor-ready brief, then checks its own work before showing anything. I built it as an NLP course project, so the focus is less on a polished product and more on getting the language handling right and being honest about where it breaks.
+Mira is a health companion for the pre-visit moment. My goal is to help the medical industry with its labour and doctor shortage: clinicians are stretched thin and patients wait months to be seen, so Mira takes the repetitive pre-visit prep off the clinician to give that time back and help shorten the wait for the next patient. A patient answers a short intake, and Mira turns the messy free text into a timeline and a doctor-ready brief, then checks its own work before showing anything.
+
+Mira is more than a note-taker. From one intake note it runs five NLP jobs and makes each one inspectable: it extracts a source-anchored timeline, classifies the symptom domain with two independent models, writes a cautious doctor brief, runs a deterministic urgency triage, and audits its own output for unsupported or missed detail. I built it as an NLP course project, so the focus is less on a polished product and more on getting the language handling right and being honest about where it breaks.
 
 This project was developed specifically for this course and was not reused from prior coursework, research, or employment.
 
@@ -14,7 +16,7 @@ Submission guide:
 
 ## The problem I cared about
 
-People with chronic illness often wait months to be seen, and then the appointment is short and their history is scattered across notes, apps, and memory. A model can tidy that up, but on real patient text three mistakes change everything:
+The deeper problem is a workforce one. There are not enough clinicians for the demand, and the shortage shows up as long waits. People with chronic illness often wait months to be seen, and then the appointment is short and their history is scattered across notes, apps, and memory, so scarce clinician time goes to reconstructing the story instead of treating it. A model can tidy that up, but on real patient text three mistakes change everything:
 
 - Missed negation, where "no chest pain" gets read as chest pain
 - Invented symptoms that were never in the note
