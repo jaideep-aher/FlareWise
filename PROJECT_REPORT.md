@@ -2,7 +2,9 @@
 
 ## What this project is
 
-Mira is a pre-visit intake and note-understanding system for chronic-illness style patient text. The app turns free-text intake answers into a structured brief, a timeline, a reliability check, and a care-priority signal.
+Mira is a health companion for the pre-visit moment, built to help the medical industry with its labour and doctor shortage. Clinicians are stretched thin and patients wait months to be seen, so Mira takes the repetitive pre-visit prep off the clinician to give that time back and help reduce the wait for the next patient.
+
+It is more than a note-taker. From one intake note it extracts a source-anchored timeline, classifies the symptom domain with two models, writes a doctor-ready brief, runs a deterministic urgency triage, and audits its own output, turning free-text intake answers into a structured brief, a timeline, a reliability check, and a care-priority signal.
 
 This project was developed specifically for this course and was not reused from prior coursework, research, or employment.
 
@@ -10,7 +12,7 @@ Live app: `https://medical.aher.dev`
 
 ## Problem
 
-Patients often arrive with scattered symptom notes, partial memory, and short appointment windows. A model can help organize that story, but it becomes unsafe fast if it misses negation, invents a symptom, or gets the order of events wrong. That is why Mira is framed less as a diagnosis system and more as a note-organization and reliability system.
+The motivating problem is a workforce one: there are not enough clinicians for the demand, and the shortage shows up as long waits for patients. Patients often arrive with scattered symptom notes, partial memory, and short appointment windows, so scarce clinician time goes to reconstructing the story instead of treating it. A model can help organize that story, but it becomes unsafe fast if it misses negation, invents a symptom, or gets the order of events wrong. That is why Mira is framed as a health companion built on a reliability spine, not as a diagnosis system.
 
 ## Models used
 
